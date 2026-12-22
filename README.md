@@ -114,8 +114,8 @@ It needs an Anthropic API key from the
 pnpm wrangler secret put ANTHROPIC_API_KEY
 ```
 
-The endpoint is public, so it is limited to 10 requests a minute per IP address
-(`ratelimits` in `wrangler.jsonc`). Set a spend limit in the Console as well.
+The endpoint is public, so it is limited to 10 requests a minute per IP address,
+or per /64 network on IPv6 (`ratelimits` in `wrangler.jsonc`). Set a spend limit in the Console as well.
 
 ## Deploys and pull requests
 

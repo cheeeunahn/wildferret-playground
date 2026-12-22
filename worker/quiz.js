@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { A2uiGenerator, CatalogConfig, ExpressFormatFactory } from '@a2ui/agent';
 import { Catalog } from '@a2ui/web_core/catalog';
 import catalogDocument from './catalog.json' with { type: 'json' };
+import { rateLimitKey } from './rateLimitKey.js';
 
 const MODEL = 'claude-opus-5-6';
 // This endpoint is public and every call costs money, so a request is bounded.
@@ -98,7 +99,7 @@ export async function handleQuizRequest(request, env) {
   }
 
   if (env.QUIZ_RATE_LIMITER) {
-    const key = request.headers.get('cf-connecting-ip') ?? 'unknown';
+    const key = rateLimitKey(request.headers.get('cf-connecting-ip'));
     const { success } = await env.QUIZ_RATE_LIMITER.limit({ key });
     if (!success) return json(429, 'Too many requests. Wait a minute.');
   }

@@ -11,6 +11,13 @@ export default function Flashcards({ title, cards, kept, onFinish }) {
   const [index, setIndex] = useKeptState(kept, 'index', () => 0);
   const [flipped, setFlipped] = useState(false);
   const [learning, setLearning] = useKeptState(kept, 'learning', () => []);
+  // Every card missed in any round: a card learned on the second try is still
+  // one the next quiz should cover.
+  const [everMissed, setEverMissed] = useKeptState(
+    kept,
+    'everMissed',
+    () => [],
+  );
   const [sent, setSent] = useKeptState(kept, 'sent', () => false);
 
   const start = (nextRound) => {
@@ -36,9 +43,9 @@ export default function Flashcards({ title, cards, kept, onFinish }) {
               setSent(true);
               onFinish({
                 title,
-                score: round.length - learning.length,
-                total: round.length,
-                missed: learning.map((card) => card.front),
+                score: cards.length - everMissed.length,
+                total: cards.length,
+                missed: everMissed.map((card) => card.front),
               });
             }}
           >
@@ -49,7 +56,13 @@ export default function Flashcards({ title, cards, kept, onFinish }) {
               Repeat {learning.length} still learning
             </Button>
           ) : (
-            <Button variant="default" onClick={() => start(cards)}>
+            <Button
+              variant="default"
+              onClick={() => {
+                setEverMissed([]);
+                start(cards);
+              }}
+            >
               Start over
             </Button>
           )}
@@ -60,7 +73,10 @@ export default function Flashcards({ title, cards, kept, onFinish }) {
 
   const card = round[index];
   const next = (known) => {
-    if (!known) setLearning([...learning, card]);
+    if (!known) {
+      setLearning([...learning, card]);
+      if (!everMissed.includes(card)) setEverMissed([...everMissed, card]);
+    }
     setFlipped(false);
     setIndex(index + 1);
   };
