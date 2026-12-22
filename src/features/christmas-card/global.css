@@ -1,0 +1,12 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #050a1e;
+  overflow: hidden;
+  overscroll-behavior: none;
+}

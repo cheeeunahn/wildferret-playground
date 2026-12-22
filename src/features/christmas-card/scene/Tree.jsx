@@ -1,0 +1,405 @@
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import { OrnamentModel, TOPPER_GEOMETRY } from './ornamentModels.jsx';
+import { softDot } from './textures.js';
+
+const TOP = 4.15;
+const TAP_SLOP = 6;
+const BULBS = 72;
+const BULB_COLORS = ['#ffd27a', '#ff7a6b', '#7fd6ff', '#a6ff9a', '#ffb3ec'];
+const GOLDEN_ANGLE = 2.39996;
+const SEGMENTS = 96;
+
+// The tree is six skirts, widest at the bottom. Each flares out to a softly
+// scalloped rim and wears a blanket of snow. `lobes` is how many scallops.
+const TIERS = [
+  { top: 2.0, height: 1.25, radius: 1.32, lobes: 17, phase: 0.0 },
+  { top: 2.5, height: 1.1, radius: 1.12, lobes: 15, phase: 1.1 },
+  { top: 2.98, height: 1.0, radius: 0.93, lobes: 13, phase: 2.3 },
+  { top: 3.42, height: 0.9, radius: 0.74, lobes: 11, phase: 0.6 },
+  { top: 3.82, height: 0.8, radius: 0.55, lobes: 9, phase: 1.9 },
+  { top: TOP, height: 0.7, radius: 0.36, lobes: 7, phase: 3.0 },
+];
+
+// A point on a skirt: v runs from the peak (0) to the rim (1).
+function skirtPoint(tier, v, angle, out) {
+  const rim = v ** 3;
+  const lobe = Math.cos(tier.lobes * angle + tier.phase);
+  const r = tier.radius * v ** 0.8 * (1 + 0.06 * rim * lobe);
+  const y = tier.top - tier.height * v ** 1.25 - 0.04 * rim * lobe;
+  return out.set(Math.sin(angle) * r, y, Math.cos(angle) * r);
+}
+
+// How far the tree reaches at a height and angle: the outermost skirt there.
+function reachAt(y, angle) {
+  let reach = 0;
+  for (const tier of TIERS) {
+    const down = (tier.top - y) / tier.height;
+    if (down < 0 || down > 1) continue;
+    const v = down ** 0.8;
+    const lobe = Math.cos(tier.lobes * angle + tier.phase);
+    reach = Math.max(reach, tier.radius * v ** 0.8 * (1 + 0.06 * v ** 3 * lobe));
+  }
+  return reach;
+}
+
+// Builds a closed-around surface from a function of (row 0..1, angle), with
+// smooth normals across the seam where the angle wraps.
+function surface(rows, paint) {
+  const columns = SEGMENTS + 1;
+  const positions = new Float32Array(columns * rows * 3);
+  const colors = new Float32Array(columns * rows * 3);
+  const point = new THREE.Vector3();
+  const color = new THREE.Color();
+  for (let i = 0; i < columns; i += 1) {
+    const angle = (i / SEGMENTS) * Math.PI * 2;
+    for (let j = 0; j < rows; j += 1) {
+      paint(j / (rows - 1), angle, point, color);
+      positions.set([point.x, point.y, point.z], (i * rows + j) * 3);
+      colors.set([color.r, color.g, color.b], (i * rows + j) * 3);
+    }
+  }
+  const index = [];
+  for (let i = 0; i < SEGMENTS; i += 1) {
+    for (let j = 0; j < rows - 1; j += 1) {
+      const a = i * rows + j;
+      const b = (i + 1) * rows + j;
+      index.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  const normal = geometry.attributes.normal;
+  const first = new THREE.Vector3();
+  const last = new THREE.Vector3();
+  for (let j = 0; j < rows; j += 1) {
+    first.fromBufferAttribute(normal, j);
+    last.fromBufferAttribute(normal, SEGMENTS * rows + j);
+    first.add(last).normalize();
+    normal.setXYZ(j, first.x, first.y, first.z);
+    normal.setXYZ(SEGMENTS * rows + j, first.x, first.y, first.z);
+  }
+  return geometry;
+}
+
+const NEEDLE_TOP = new THREE.Color('#1d6a43');
+const NEEDLE_RIM = new THREE.Color('#44a264');
+const NEEDLE_UNDER = new THREE.Color('#0b2c1d');
+
+// The green of one skirt: deeper near the trunk, brighter at the rim, and
+// dark on the underside that tucks back in below the rim.
+function needlesGeometry(tier) {
+  const under = new THREE.Vector3();
+  return surface(22, (t, angle, point, color) => {
+    if (t <= 0.8) {
+      const v = t / 0.8;
+      skirtPoint(tier, v, angle, point);
+      color.lerpColors(NEEDLE_TOP, NEEDLE_RIM, v ** 2);
+      return;
+    }
+    const back = (t - 0.8) / 0.2;
+    skirtPoint(tier, 1, angle, point);
+    under.set(point.x, 0, point.z).multiplyScalar(-0.75 * back);
+    point.add(under);
+    point.y += 0.16 * back;
+    color.lerpColors(NEEDLE_RIM, NEEDLE_UNDER, Math.min(1, back * 3));
+  });
+}
+
+// Snow lying on a skirt, with an uneven lower edge. Every skirt but the top
+// one is half hidden under the skirt above, so its snow starts just inside
+// that overlap and stops well short of the rim, so plenty of green shows.
+function snowGeometry(tier, index) {
+  const white = new THREE.Color('#ffffff');
+  const top = index === TIERS.length - 1;
+  const from = top ? 0 : 0.42;
+  return surface(14, (t, angle, point, color) => {
+    const edge =
+      (top ? 0.5 : 0.66) +
+      0.06 * Math.cos(5 * angle + index * 1.7) +
+      0.035 * Math.cos(11 * angle + index);
+    skirtPoint(tier, from + t * (edge - from), angle, point);
+    // Puffed up a little, thickest in the middle of the blanket.
+    const thick = 0.012 + 0.05 * Math.sin(Math.PI * t);
+    const reach = Math.hypot(point.x, point.z) || 1;
+    point.x *= 1 + thick / reach;
+    point.z *= 1 + thick / reach;
+    point.y += thick;
+    color.copy(white);
+  });
+}
+
+// Scales its children in with a small overshoot, then stops costing anything.
+function useSpring(ref, target, stiffness = 170, damping = 13) {
+  const state = useRef({ x: 0, v: 0, at: null });
+  useFrame((_, delta) => {
+    const s = state.current;
+    if (s.at === target) return;
+    const dt = Math.min(delta, 0.05);
+    s.v += (stiffness * (target - s.x) - damping * s.v) * dt;
+    s.x += s.v * dt;
+    if (Math.abs(target - s.x) < 0.001 && Math.abs(s.v) < 0.01) {
+      s.x = target;
+      s.v = 0;
+      s.at = target;
+    }
+    const scale = Math.max(s.x, 0.0001);
+    ref.current.scale.setScalar(scale);
+    ref.current.visible = scale > 0.001;
+  });
+}
+
+function Pop({ children, ...props }) {
+  const ref = useRef();
+  useSpring(ref, 1);
+  return (
+    <group ref={ref} scale={0.0001} {...props}>
+      {children}
+    </group>
+  );
+}
+
+function Branches({ onClick }) {
+  const tiers = useMemo(
+    () =>
+      TIERS.map((tier, i) => ({
+        key: tier.top,
+        needles: needlesGeometry(tier),
+        snow: snowGeometry(tier, i),
+      })),
+    [],
+  );
+
+  return (
+    <>
+      <mesh position={[0, 0.5, 0]} castShadow>
+        <cylinderGeometry args={[0.15, 0.22, 1, 14]} />
+        <meshStandardMaterial color="#5a3a24" roughness={0.95} />
+      </mesh>
+      {tiers.map((tier) => (
+        <group key={tier.key} onClick={onClick}>
+          <mesh geometry={tier.needles} castShadow receiveShadow>
+            <meshPhysicalMaterial
+              vertexColors
+              roughness={0.8}
+              sheen={0.7}
+              sheenRoughness={0.6}
+              sheenColor="#9fe0b0"
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh geometry={tier.snow} receiveShadow>
+            {/* A little light of its own keeps shaded snow white, not grey. */}
+            <meshStandardMaterial
+              color="#f3f7ff"
+              roughness={0.55}
+              emissive="#9fb2d8"
+              emissiveIntensity={0.35}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+// Fairy lights, lit from the bottom up as the charge grows. Their colours are
+// pushed past white so the bloom pass makes them glow.
+function Bulbs({ power, lit }) {
+  const mesh = useRef();
+  const data = useMemo(() => {
+    const dummy = new THREE.Object3D();
+    const matrices = [];
+    const colors = [];
+    for (let i = 0; i < BULBS; i += 1) {
+      // Even coverage of a cone puts more bulbs low, where it is widest.
+      const u = 1 - Math.sqrt(1 - (i + 0.5) / BULBS);
+      const y = 0.86 + u * (TOP - 0.3 - 0.86);
+      const a = i * GOLDEN_ANGLE;
+      const r = reachAt(y, a) + 0.035;
+      dummy.position.set(Math.sin(a) * r, y, Math.cos(a) * r);
+      dummy.updateMatrix();
+      matrices.push(dummy.matrix.clone());
+      colors.push(new THREE.Color(BULB_COLORS[i % BULB_COLORS.length]));
+    }
+    return {
+      matrices,
+      colors,
+      off: new THREE.Color('#33403a'),
+      scratch: new THREE.Color(),
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    data.matrices.forEach((matrix, i) => {
+      mesh.current.setMatrixAt(i, matrix);
+      mesh.current.setColorAt(i, data.off);
+    });
+    mesh.current.instanceMatrix.needsUpdate = true;
+  }, [data]);
+
+  useFrame((state) => {
+    const charge = lit ? 1 : power.current.charge;
+    const on = Math.floor(charge * BULBS + 1e-6);
+    const t = state.clock.elapsedTime;
+    for (let i = 0; i < BULBS; i += 1) {
+      if (i < on) {
+        const twinkle = lit ? 0.7 + 0.3 * Math.sin(t * 2.2 + i * 1.7) : 1;
+        data.scratch.copy(data.colors[i]).multiplyScalar(twinkle * 3.2);
+        mesh.current.setColorAt(i, data.scratch);
+      } else {
+        mesh.current.setColorAt(i, data.off);
+      }
+    }
+    mesh.current.instanceColor.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={mesh} args={[null, null, BULBS]} frustumCulled={false}>
+      <sphereGeometry args={[0.05, 12, 8]} />
+      <meshBasicMaterial />
+    </instancedMesh>
+  );
+}
+
+function Topper({ lit }) {
+  const star = useRef();
+  const halo = useRef();
+  useFrame((state, delta) => {
+    star.current.rotation.y += delta * 0.6;
+    const target = lit ? 0.5 + 0.12 * Math.sin(state.clock.elapsedTime * 3) : 0;
+    halo.current.material.opacity += (target - halo.current.material.opacity) * 0.08;
+  });
+  return (
+    <Pop position={[0, TOP + 0.28, 0]}>
+      <mesh ref={star} geometry={TOPPER_GEOMETRY} castShadow>
+        <meshStandardMaterial
+          color="#f2c14e"
+          emissive="#ffb400"
+          emissiveIntensity={lit ? 1.3 : 0.12}
+          metalness={0.7}
+          roughness={0.28}
+        />
+      </mesh>
+      <sprite ref={halo} scale={[1.9, 1.9, 1]}>
+        <spriteMaterial
+          map={softDot()}
+          color="#ffd98a"
+          transparent
+          opacity={0}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </sprite>
+    </Pop>
+  );
+}
+
+const GIFTS = [
+  { p: [0.8, 0.2, 0.6], s: [0.42, 0.4, 0.42], r: 0.4, box: '#c9413b', ribbon: '#f3e2b0' },
+  { p: [-0.85, 0.15, 0.5], s: [0.5, 0.3, 0.36], r: -0.5, box: '#3f7fc4', ribbon: '#f6f1e4' },
+  { p: [-0.15, 0.13, 1.0], s: [0.3, 0.26, 0.3], r: 0.9, box: '#e3b04b', ribbon: '#b8322c' },
+  { p: [0.35, 0.16, -0.9], s: [0.38, 0.32, 0.38], r: 0.2, box: '#4f9d6b', ribbon: '#f3e2b0' },
+];
+
+function Gift({ p, s, r, box, ribbon }) {
+  return (
+    <group position={p} rotation={[0, r, 0]}>
+      <mesh scale={s} castShadow receiveShadow>
+        <boxGeometry />
+        <meshStandardMaterial color={box} roughness={0.55} />
+      </mesh>
+      <mesh scale={[s[0] * 1.02, s[1] * 1.02, s[2] * 0.2]}>
+        <boxGeometry />
+        <meshStandardMaterial color={ribbon} roughness={0.35} metalness={0.3} />
+      </mesh>
+      <mesh scale={[s[0] * 0.2, s[1] * 1.02, s[2] * 1.02]}>
+        <boxGeometry />
+        <meshStandardMaterial color={ribbon} roughness={0.35} metalness={0.3} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[side * s[0] * 0.14, s[1] / 2 + 0.035, 0]}
+          rotation={[0, 0, side * 0.5]}
+          scale={[s[0] * 0.16, 0.045, s[2] * 0.11]}
+        >
+          <sphereGeometry args={[1, 12, 8]} />
+          <meshStandardMaterial color={ribbon} roughness={0.35} metalness={0.3} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+export default function Tree({
+  shown,
+  drag,
+  ornaments,
+  topper,
+  lit,
+  power,
+  canDecorate,
+  onPlace,
+  onRemove,
+}) {
+  const spin = useRef();
+  const grow = useRef();
+  useSpring(grow, shown ? 1 : 0, 60, 9);
+
+  useFrame(() => {
+    const d = drag.current;
+    if (!d.active) {
+      d.rot += d.vel;
+      d.vel *= 0.94;
+    }
+    spin.current.rotation.y = d.rot;
+  });
+
+  const place = (event) => {
+    if (!canDecorate) return;
+    event.stopPropagation();
+    if (event.delta > TAP_SLOP) return;
+    const p = spin.current.worldToLocal(event.point.clone());
+    const reach = Math.hypot(p.x, p.z) || 1;
+    // Hang it just off the branch rather than half inside it.
+    const out = 0.08 / reach;
+    onPlace([
+      Number((p.x * (1 + out)).toFixed(3)),
+      Number((p.y - 0.04).toFixed(3)),
+      Number((p.z * (1 + out)).toFixed(3)),
+    ]);
+  };
+
+  const remove = (event, id) => {
+    if (!canDecorate) return;
+    event.stopPropagation();
+    if (event.delta > TAP_SLOP) return;
+    onRemove(id);
+  };
+
+  return (
+    <group ref={grow} scale={0.0001} visible={false}>
+      <group ref={spin}>
+        <Branches onClick={place} />
+        {GIFTS.map((gift) => (
+          <Gift key={gift.box} {...gift} />
+        ))}
+        <Bulbs power={power} lit={lit} />
+        {topper ? <Topper lit={lit} /> : null}
+        {ornaments.map((o) => (
+          <Pop key={o.id} position={o.p} rotation={[0, Math.atan2(o.p[0], o.p[2]), 0]}>
+            <group onClick={(event) => remove(event, o.id)}>
+              <OrnamentModel type={o.type} color={o.color} />
+            </group>
+          </Pop>
+        ))}
+      </group>
+    </group>
+  );
+}

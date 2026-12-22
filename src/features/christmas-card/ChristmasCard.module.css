@@ -1,0 +1,685 @@
+.app {
+  --cream: #f7e7c4;
+  --gold: #e8c170;
+  --ink: #3a2a22;
+  --berry: #a3322b;
+  --panel: rgba(9, 15, 40, 0.74);
+  --serif: 'Gowun Batang', 'Nanum Myeongjo', 'Apple SD Gothic Neo', serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
+    'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: var(--cream);
+  font-family: var(--sans);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+.app button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.app button:disabled {
+  cursor: default;
+}
+
+.app :focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.sky,
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* Shown until the 3D scene has loaded and drawn its own sky. */
+.sky {
+  background: linear-gradient(#050a1e 0%, #0c1638 45%, #1a2850 72%);
+}
+
+.canvas {
+  touch-action: none;
+}
+
+/* Darkens the corners a little, which pulls the eye to the tree. */
+.canvas::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 85% 70% at 50% 45%,
+    transparent 55%,
+    rgba(3, 6, 20, 0.5) 100%
+  );
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: max(24px, env(safe-area-inset-top)) 20px
+    max(24px, env(safe-area-inset-bottom));
+}
+
+.overlay[data-scroll='true'] {
+  overflow-y: auto;
+  justify-content: safe center;
+  background: rgba(5, 10, 30, 0.45);
+}
+
+/* ---------- name ---------- */
+
+.nameForm {
+  width: min(100%, 340px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  gap: 14px;
+  /* Sits in the sky, above the bright snow. */
+  margin-bottom: 24vh;
+  animation: rise 0.9s ease both;
+}
+
+.nameMark {
+  margin: 0;
+  color: var(--gold);
+  font-size: 22px;
+}
+
+.nameTitle {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
+  text-shadow: 0 2px 18px rgba(5, 10, 30, 0.9);
+}
+
+.nameLead {
+  font-size: 15px;
+  line-height: 1.6;
+  opacity: 0.86;
+  word-break: keep-all;
+}
+
+.nameInput {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 10px;
+  padding: 14px 16px;
+  border: 1px solid rgba(247, 231, 196, 0.45);
+  border-radius: 14px;
+  background: rgba(9, 15, 40, 0.6);
+  color: var(--cream);
+  font-family: var(--serif);
+  /* 16px or more, or iOS zooms the page when the field is focused. */
+  font-size: 18px;
+  text-align: center;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.nameInput::placeholder {
+  color: rgba(247, 231, 196, 0.5);
+}
+
+.primary {
+  min-height: 52px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--berry);
+  color: #fff6e4 !important;
+  font-family: var(--serif) !important;
+  font-size: 17px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  transition:
+    opacity 0.2s,
+    transform 0.1s;
+}
+
+.primary:disabled {
+  opacity: 0.45;
+}
+
+.primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* ---------- envelope ---------- */
+
+.envelope {
+  position: relative;
+  width: min(100%, 340px);
+  aspect-ratio: 3 / 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 0 22px;
+  border: 0;
+  border-radius: 6px;
+  background: linear-gradient(#f4e6cb, #ead7b4);
+  color: var(--ink) !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+  animation: rise 0.8s ease both;
+}
+
+.envelopeFlap {
+  position: absolute;
+  inset: 0 0 42% 0;
+  background: linear-gradient(#f0dfc0, #e2cca4);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 2px 3px rgba(58, 42, 34, 0.35));
+}
+
+.seal {
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 54px;
+  height: 54px;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #c9473d, #8f241f 70%);
+  color: #f4d9a8;
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 700;
+  box-shadow:
+    0 3px 8px rgba(58, 42, 34, 0.5),
+    inset 0 0 0 4px rgba(143, 36, 31, 0.6);
+}
+
+.envelopeTo {
+  position: relative;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.envelopeOpen {
+  position: relative;
+  font-size: 13px;
+  opacity: 0.7;
+  animation: breathe 2s ease-in-out infinite;
+}
+
+/* ---------- letter ---------- */
+
+.paper {
+  position: relative;
+  width: min(100%, 380px);
+  flex: none;
+  margin: auto 0;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 3px;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(255, 255, 255, 0.5), transparent 55%),
+    radial-gradient(ellipse at 85% 95%, rgba(176, 138, 84, 0.18), transparent 50%),
+    #f5ead3;
+  color: var(--ink);
+  font-family: var(--serif);
+  box-shadow:
+    0 22px 50px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.6) inset;
+  transform: rotate(-0.6deg);
+  -webkit-user-select: text;
+  user-select: text;
+  animation: unfold 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.paperInner {
+  /* Every line of text sits on a rule, as on real letter paper. */
+  --rule: 34px;
+  padding: 18px 22px 24px;
+  border: 1px solid rgba(163, 50, 43, 0.55);
+  outline: 1px solid rgba(163, 50, 43, 0.25);
+  outline-offset: -5px;
+  background-image: repeating-linear-gradient(
+    transparent 0 calc(var(--rule) - 1px),
+    rgba(120, 86, 56, 0.16) calc(var(--rule) - 1px) var(--rule)
+  );
+  background-position: 0 86px;
+  background-repeat: repeat-y;
+  background-size: 100% var(--rule);
+  background-origin: content-box;
+  background-clip: content-box;
+}
+
+.holly {
+  display: block;
+  width: 96px;
+  height: 38px;
+  margin: 0 auto 10px;
+}
+
+.paper p,
+.paper h1 {
+  margin: 0;
+  line-height: var(--rule);
+  word-break: keep-all;
+  animation: ink 0.9s ease both;
+}
+
+.letterDate {
+  font-size: 13px;
+  text-align: right;
+  opacity: 0.7;
+}
+
+.letterGreeting {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.letterLine {
+  font-size: 16.5px;
+  text-indent: 1em;
+}
+
+.letterClosing {
+  padding-top: var(--rule);
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--berry);
+}
+
+.letterSign {
+  font-size: 16px;
+  text-align: right;
+}
+
+.letterNext {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--berry);
+  color: #fff6e4 !important;
+  font-family: var(--serif) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  animation: ink 0.9s ease both;
+}
+
+/* The credit the piano samples' licence asks for. */
+.paper .letterCredit {
+  margin-top: 12px;
+  font-family: var(--sans);
+  font-size: 10.5px;
+  line-height: 1.4;
+  text-align: center;
+  opacity: 0.55;
+}
+
+.letterCredit a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.paper[data-still='true'],
+.paper[data-still='true'] * {
+  animation: none !important;
+}
+
+/* ---------- tree ---------- */
+
+.topBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    0 max(18px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.topBar > * {
+  pointer-events: auto;
+}
+
+.titles {
+  min-width: 0;
+  padding-top: 8px;
+  pointer-events: none;
+}
+
+.treeTitle {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.35;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 14px rgba(5, 10, 30, 0.9);
+  transition: color 1s;
+}
+
+.treeTitle[data-lit='true'] {
+  color: #ffe2a3;
+  font-size: 22px;
+  animation: rise 1s ease both;
+}
+
+.skyHint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  opacity: 0.85;
+  animation: breathe 2.2s ease-in-out infinite;
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+
+.iconButton {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(247, 231, 196, 0.22);
+  border-radius: 50%;
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  width: min(100%, 480px);
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding: 0 max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  pointer-events: none;
+}
+
+.bottom > * {
+  pointer-events: auto;
+}
+
+.invite {
+  /* On the left, clear of the hamster's wheel on the right. */
+  align-self: flex-start;
+  padding: 9px 14px;
+  border: 1px solid rgba(232, 193, 112, 0.5);
+  border-radius: 999px;
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-size: 13.5px;
+  color: #ffe2a3 !important;
+}
+
+.panel {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border: 1px solid rgba(247, 231, 196, 0.18);
+  border-radius: 20px;
+  background: var(--panel);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  animation: rise 0.5s ease both;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  opacity: 0.8;
+  word-break: keep-all;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pick {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: rgba(247, 231, 196, 0.08);
+  transition:
+    background 0.15s,
+    transform 0.1s;
+}
+
+.pick:active {
+  transform: scale(0.94);
+}
+
+.pick[aria-checked='true'],
+.pick[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: rgba(232, 193, 112, 0.22);
+}
+
+.swatches {
+  display: flex;
+  gap: 4px;
+}
+
+.swatch {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+
+.swatch::before {
+  content: '';
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1.5px rgba(247, 231, 196, 0.35);
+  transition: box-shadow 0.15s;
+}
+
+.swatch[aria-checked='true']::before {
+  box-shadow:
+    0 0 0 2.5px #0b1230,
+    0 0 0 5px var(--gold);
+}
+
+.textButton {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.85;
+}
+
+.textButton:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- power ---------- */
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panelTitle {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+}
+
+.meter {
+  position: relative;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(247, 231, 196, 0.12);
+  overflow: hidden;
+}
+
+.meterFill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f0a53c, #ffe08a);
+  transition: width 0.12s linear;
+}
+
+.meterLabel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(5, 10, 30, 0.9);
+}
+
+.tapButton {
+  min-height: 62px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(#f0b54a, #e0902c);
+  color: #3a230a !important;
+  font-family: var(--serif) !important;
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 6px 0 #a9651a;
+  transition:
+    transform 0.05s,
+    box-shadow 0.05s;
+}
+
+.tapButton:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #a9651a;
+}
+
+.tapButton:disabled {
+  opacity: 0.6;
+}
+
+/* ---------- misc ---------- */
+
+.fallback {
+  max-width: 300px;
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.7;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  top: max(76px, calc(env(safe-area-inset-top) + 66px));
+  transform: translate(-50%, -8px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(247, 231, 196, 0.95);
+  color: var(--ink);
+  font-size: 13.5px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+
+.toast[data-shown='true'] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(40px) rotate(-0.6deg) scale(0.94);
+  }
+}
+
+@keyframes ink {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *::before {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01s !important;
+  }
+}
