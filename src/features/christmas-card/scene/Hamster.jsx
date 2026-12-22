@@ -32,6 +32,30 @@ function Ball({ p, s, color, children }) {
   );
 }
 
+function SantaHat() {
+  // Bend the tapered crown backwards so the pompom falls behind the ears.
+  const crown = useMemo(() => {
+    const shape = new THREE.ConeGeometry(0.082, 0.15, 24, 12);
+    const vertices = shape.attributes.position;
+    for (let i = 0; i < vertices.count; i++) {
+      const t = THREE.MathUtils.clamp((vertices.getY(i) + 0.075) / 0.15, 0, 1);
+      vertices.setXYZ(i, vertices.getX(i) - 0.115 * t * t,
+        0.22 * t - 0.155 * t * t, vertices.getZ(i) * 0.85);
+    }
+    shape.computeVertexNormals();
+    return shape;
+  }, []);
+  return (
+    <group position={[0.155, 0.335, 0]} rotation={[0, 0, -0.08]}>
+      <mesh geometry={crown} castShadow>
+        <Fur color="#ba292d" />
+      </mesh>
+      <Ball p={[0, 0, 0]} s={[0.089, 0.022, 0.076]} color="#fff6e5" />
+      <Ball p={[-0.115, 0.061, 0]} s={0.03} color="#fff6e5" />
+    </group>
+  );
+}
+
 function Wheel({ wheelRef }) {
   const rim = <meshStandardMaterial color="#d84a41" roughness={0.3} metalness={0.25} />;
   return (
@@ -105,6 +129,7 @@ function Body({ bodyRef, eyes, paws }) {
       <Ball p={[-0.03, 0.175, 0]} s={[0.21, 0.172, 0.178]} color={FUR} />
       <Ball p={[0.02, 0.125, 0]} s={[0.175, 0.128, 0.158]} color={CREAM} />
       <Ball p={[-0.215, 0.14, 0]} s={0.03} color={CREAM} />
+      <SantaHat />
       <Ball p={[0.15, 0.225, 0]} s={0.132} color={FUR} />
       <Ball p={[0.24, 0.185, 0]} s={[0.07, 0.058, 0.085]} color={CREAM} />
       {[-1, 1].map((side, i) => (

@@ -115,20 +115,21 @@ export function LetterIcon() {
   );
 }
 
-export function CameraIcon() {
-  return (
-    <Line>
-      <path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5a1 1 0 0 1 1-1z" />
-      <circle cx="12" cy="13.5" r="3.4" />
-    </Line>
-  );
-}
-
 export function SoundIcon({ muted }) {
   return (
     <Line>
       <path d="M4 10v4h3.5L12 18V6L7.5 10z" />
       {muted ? <path d="m16 9.5 5 5M21 9.5l-5 5" /> : <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />}
+    </Line>
+  );
+}
+
+export function HelpIcon() {
+  return (
+    <Line>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9" />
+      <path d="M12 16.9v.1" />
     </Line>
   );
 }

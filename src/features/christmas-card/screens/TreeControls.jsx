@@ -3,14 +3,16 @@ import styles from '../ChristmasCard.module.css';
 import { COPY } from '../copy.js';
 import { COLORS, ORNAMENT_TYPES } from '../ornaments.js';
 import {
-  CameraIcon,
   CloseIcon,
+  HelpIcon,
   LetterIcon,
   OrnamentIcon,
   SoundIcon,
-  TopperIcon,
 } from './icons.jsx';
 
+const LAMPS = 12;
+
+// The hamster's power station. The charge shows as a string of lamps that come on one by one.
 function PowerPanel({ power, lit, onTap, onClose }) {
   const [level, setLevel] = useState(power.current.charge);
 
@@ -19,14 +21,16 @@ function PowerPanel({ power, lit, onTap, onClose }) {
     return () => clearInterval(timer);
   }, [power]);
 
-  const percent = Math.round((lit ? 1 : level) * 100);
+  const charge = lit ? 1 : level;
+  const percent = Math.round(charge * 100);
+  const on = Math.floor(charge * LAMPS + 0.001);
 
   return (
-    <section className={styles.panel} aria-label={COPY.power.title}>
-      <div className={styles.panelHead}>
-        <h2 className={styles.panelTitle}>{COPY.power.title}</h2>
+    <section className={styles.shelf} aria-label={COPY.power.title}>
+      <div className={styles.shelfHead}>
+        <h2 className={styles.shelfTitle}>{COPY.power.title}</h2>
         <button
-          className={styles.iconButton}
+          className={styles.shelfClose}
           type="button"
           onClick={onClose}
           aria-label={COPY.power.close}
@@ -35,16 +39,22 @@ function PowerPanel({ power, lit, onTap, onClose }) {
         </button>
       </div>
       <div
-        className={styles.meter}
+        className={styles.gauge}
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
       >
-        <div className={styles.meterFill} style={{ width: `${percent}%` }} />
-        <span className={styles.meterLabel}>{percent}%</span>
+        <div className={styles.lamps} aria-hidden="true">
+          {Array.from({ length: LAMPS }, (_, i) => (
+            <span key={i} data-on={i < on} />
+          ))}
+        </div>
+        <span className={styles.gaugeNumber}>
+          {percent}
+          <small>%</small>
+        </span>
       </div>
-      <p className={styles.hint}>{lit ? COPY.power.done : COPY.power.hint}</p>
       <button
         className={styles.tapButton}
         type="button"
@@ -64,62 +74,53 @@ function PowerPanel({ power, lit, onTap, onClose }) {
       >
         {COPY.power.tap}
       </button>
+      <p className={styles.shelfNote}>{lit ? COPY.power.done : COPY.power.hint}</p>
     </section>
   );
 }
 
+// No panel: the ornaments lie straight on the snow at the foot of the scene,
+// and the one in hand is held up.
 function Tray({
   selected,
-  topper,
   hasDecorations,
   onSelect,
-  onToggleTopper,
   onClear,
 }) {
   return (
-    <section className={styles.panel}>
-      <p className={styles.hint}>{COPY.tree.hint}</p>
-      <div className={styles.row} role="radiogroup">
-        {ORNAMENT_TYPES.map((type) => (
+    <section className={styles.shelf}>
+      <div className={styles.picks} role="radiogroup" aria-label={COPY.tree.ornaments}>
+        {ORNAMENT_TYPES.map((item) => (
           <button
-            key={type.id}
-            className={styles.pick}
+            key={item.id}
+            className={styles.cell}
             type="button"
             role="radio"
-            aria-checked={selected.type === type.id}
-            aria-label={type.label}
-            onClick={() => onSelect({ ...selected, type: type.id })}
+            aria-checked={selected.type === item.id}
+            aria-label={item.label}
+            onClick={() => onSelect({ ...selected, type: item.id })}
           >
-            <OrnamentIcon type={type.id} color={selected.color} />
+            <OrnamentIcon type={item.id} color={selected.color} />
           </button>
         ))}
-        <button
-          className={styles.pick}
-          type="button"
-          aria-pressed={topper}
-          aria-label={COPY.tree.topper}
-          onClick={onToggleTopper}
-        >
-          <TopperIcon />
-        </button>
       </div>
-      <div className={styles.row}>
-        <div className={styles.swatches} role="radiogroup">
-          {COLORS.map((color) => (
+      <div className={styles.shelfFoot}>
+        <div className={styles.dots} role="radiogroup" aria-label={COPY.tree.colors}>
+          {COLORS.map((item) => (
             <button
-              key={color.id}
-              className={styles.swatch}
+              key={item.id}
+              className={styles.dot}
               type="button"
               role="radio"
-              aria-checked={selected.color === color.hex}
-              aria-label={color.label}
-              style={{ '--swatch': color.hex }}
-              onClick={() => onSelect({ ...selected, color: color.hex })}
+              aria-checked={selected.color === item.hex}
+              aria-label={item.label}
+              style={{ '--dot': item.hex }}
+              onClick={() => onSelect({ ...selected, color: item.hex })}
             />
           ))}
         </div>
         <button
-          className={styles.textButton}
+          className={styles.shelfClear}
           type="button"
           disabled={!hasDecorations}
           onClick={onClear}
@@ -136,19 +137,18 @@ export default function TreeControls({
   lit,
   muted,
   selected,
-  topper,
   hasDecorations,
   powerOpen,
   power,
   skyHint,
   onSelect,
-  onToggleTopper,
   onClear,
   onOpenPower,
   onClosePower,
+  onLightsOff,
   onTap,
-  onShare,
   onLetter,
+  onHelp,
   onToggleMute,
 }) {
   return (
@@ -164,18 +164,18 @@ export default function TreeControls({
           <button
             className={styles.iconButton}
             type="button"
-            onClick={onLetter}
-            aria-label={COPY.tree.letter}
+            onClick={onHelp}
+            aria-label={COPY.tree.help}
           >
-            <LetterIcon />
+            <HelpIcon />
           </button>
           <button
             className={styles.iconButton}
             type="button"
-            onClick={onShare}
-            aria-label={COPY.tree.share}
+            onClick={onLetter}
+            aria-label={COPY.tree.letter}
           >
-            <CameraIcon />
+            <LetterIcon />
           </button>
           <button
             className={styles.iconButton}
@@ -191,7 +191,12 @@ export default function TreeControls({
       <div className={styles.bottom}>
         {!lit && !powerOpen ? (
           <button className={styles.invite} type="button" onClick={onOpenPower}>
-            <span aria-hidden="true">🐹</span> {COPY.tree.invite}
+            {COPY.tree.invite}
+          </button>
+        ) : null}
+        {lit && !powerOpen ? (
+          <button className={styles.invite} type="button" onClick={onLightsOff}>
+            {COPY.tree.lightsOff}
           </button>
         ) : null}
         {powerOpen ? (
@@ -199,10 +204,8 @@ export default function TreeControls({
         ) : (
           <Tray
             selected={selected}
-            topper={topper}
             hasDecorations={hasDecorations}
             onSelect={onSelect}
-            onToggleTopper={onToggleTopper}
             onClear={onClear}
           />
         )}

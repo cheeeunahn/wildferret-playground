@@ -4,8 +4,8 @@ import { COPY } from '../copy.js';
 
 const MAX_LENGTH = 20;
 
-export default function NameScreen({ onSubmit }) {
-  const [value, setValue] = useState('');
+export default function NameScreen({ initial = '', onSubmit }) {
+  const [value, setValue] = useState(initial);
   const name = value.trim();
 
   const submit = (event) => {

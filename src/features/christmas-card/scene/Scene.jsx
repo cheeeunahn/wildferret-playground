@@ -1,3 +1,4 @@
+import { forestGeometry, snowHeight } from './winterLandscape.js';
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -7,8 +8,10 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import styles from '../ChristmasCard.module.css';
+import PassingReindeer from './PassingReindeer.jsx';
+import SantaFlight from './SantaFlight.jsx';
 import Hamster from './Hamster.jsx';
-import { softDot } from './textures.js';
+import { snowSurface, softDot } from './textures.js';
 import Tree from './Tree.jsx';
 import { Fireworks, Moon, Sky, Snow, Stars } from './Weather.jsx';
 
@@ -58,10 +61,11 @@ function Reflections() {
     const room = new RoomEnvironment();
     const texture = pmrem.fromScene(room, 0.04).texture;
     scene.environment = texture;
-    scene.environmentIntensity = 0.16;
+    scene.environmentIntensity = 0.13;
     return () => {
       scene.environment = null;
       texture.dispose();
+      room.dispose();
       pmrem.dispose();
     };
   }, [gl, scene]);
@@ -79,7 +83,7 @@ function Effects({ renderNow }) {
     });
     const made = new EffectComposer(gl, target);
     made.addPass(new RenderPass(scene, camera));
-    made.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.5, 0.75, 1));
+    made.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.42, 0.55, 1.1));
     made.addPass(new OutputPass());
     return made;
   }, [gl, scene, camera]);
@@ -105,20 +109,25 @@ function Effects({ renderNow }) {
 // Moonlight, with shadows, and the warm light the bulbs seem to cast: the
 // warm part follows the charge.
 function Lights({ power, lit }) {
+  const ambient = useRef();
+  const moonlight = useRef();
   const warm = useRef();
   const halo = useRef();
   useFrame(() => {
     const charge = lit ? 1 : power.current.charge;
+    ambient.current.intensity = 0.22 + charge * 0.32;
+    moonlight.current.intensity = 0.48 + charge * 0.62;
     warm.current.intensity += (charge * 13 - warm.current.intensity) * 0.08;
     halo.current.material.opacity += (charge * 0.1 - halo.current.material.opacity) * 0.05;
   });
   return (
     <>
-      <hemisphereLight args={['#9fb4f5', '#1c2440', 0.85]} />
+      <hemisphereLight ref={ambient} args={['#a8c5d7', '#38474a', 0.22]} />
       <directionalLight
         position={[-5, 9, 6]}
-        intensity={1.9}
-        color="#cfdcff"
+        ref={moonlight}
+        intensity={0.48}
+        color="#c5d4e5"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}
@@ -157,73 +166,32 @@ function driftGeometry() {
   for (let i = 0; i < position.count; i += 1) {
     const x = position.getX(i);
     const z = position.getZ(i);
-    const away = THREE.MathUtils.smoothstep(Math.hypot(x, z), 3.2, 11);
-    const height =
-      Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17) * 0.55 +
-      Math.sin(x * 0.53 + z * 0.31) * 0.22 +
-      Math.sin(x * 1.3 - z * 0.9) * 0.05;
-    position.setY(i, height * away);
+    position.setY(i, snowHeight(x, z));
   }
   geometry.computeVertexNormals();
   return geometry;
 }
 
-const BACK_TREES = [
-  [-4.6, -6.5, 1.5],
-  [-2.9, -9.5, 1.1],
-  [3.6, -7.5, 1.7],
-  [5.8, -10.5, 1.3],
-  [-7, -11.5, 1.9],
-  [1.6, -13, 1.2],
-  [8.5, -14, 2.1],
-  [-10, -16, 2.3],
-];
-
 function Ground() {
   const drifts = useMemo(driftGeometry, []);
+  const forest = useMemo(forestGeometry, []);
   return (
     <>
       <mesh geometry={drifts} receiveShadow>
-        <meshStandardMaterial color="#b4c2de" roughness={0.92} />
+        <meshStandardMaterial
+          color="#d1dfdb"
+          roughness={0.98}
+          bumpMap={snowSurface()}
+          bumpScale={0.018}
+        />
       </mesh>
       <mesh position={[0, -0.03, 0]} scale={[3.4, 0.17, 3.4]} receiveShadow>
         <sphereGeometry args={[1, 40, 16]} />
-        <meshStandardMaterial color="#c3cfe8" roughness={0.9} />
+        <meshStandardMaterial color="#e1e8dd" roughness={0.96} />
       </mesh>
-      {[
-        [-12, -6.6, -19, 10],
-        [11, -7.4, -23, 11],
-        [0, -9.2, -29, 13],
-      ].map(([x, y, z, r]) => (
-        <mesh key={x} position={[x, y, z]}>
-          <sphereGeometry args={[r, 40, 20]} />
-          <meshStandardMaterial color="#9eb0d4" roughness={1} />
-        </mesh>
-      ))}
-      {BACK_TREES.map(([x, z, s]) => (
-        <group key={x} position={[x, 0, z]} scale={s}>
-          {[
-            [0.62, 0.9, 0.7],
-            [0.48, 0.8, 1.15],
-            [0.32, 0.7, 1.6],
-          ].map(([r, h, y]) => (
-            <group key={y} position={[0, y, 0]}>
-              <mesh>
-                <coneGeometry args={[r, h, 14]} />
-                <meshStandardMaterial color="#173f31" roughness={1} />
-              </mesh>
-              <mesh position={[0, h * 0.2, 0]}>
-                <coneGeometry args={[r * 0.62, h * 0.62, 14]} />
-                <meshStandardMaterial color="#a9b9d8" roughness={1} />
-              </mesh>
-            </group>
-          ))}
-          <mesh position={[0, 0.15, 0]}>
-            <cylinderGeometry args={[0.08, 0.1, 0.4, 8]} />
-            <meshStandardMaterial color="#3f2b1e" roughness={1} />
-          </mesh>
-        </group>
-      ))}
+      <mesh geometry={forest}>
+        <meshStandardMaterial vertexColors roughness={1} side={THREE.DoubleSide} />
+      </mesh>
     </>
   );
 }
@@ -268,7 +236,6 @@ function Bridge({ apiRef, launch, renderNow }) {
 export default function Scene({
   stage,
   ornaments,
-  topper,
   lit,
   power,
   canDecorate,
@@ -319,7 +286,7 @@ export default function Scene({
         // Anti-aliasing happens in the effects' own render target instead.
         gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
-          gl.toneMappingExposure = 1.05;
+          gl.toneMappingExposure = 1;
         }}
         onPointerMissed={(event) => {
           if (showTree && lit && apiRef.current?.fireworkAt(event.clientX, event.clientY)) {
@@ -331,18 +298,19 @@ export default function Scene({
         <Reflections />
         <Effects renderNow={renderNow} />
         <Bridge apiRef={apiRef} launch={launch} renderNow={renderNow} />
-        <fog attach="fog" args={['#1a2850', 20, 62]} />
+        <fog attach="fog" args={['#3c5861', 17, 58]} />
         <Lights power={power} lit={lit} />
         <Sky />
         <Moon />
         <Stars />
+        {showTree && !reducedMotion && <SantaFlight />}
         <Snow heavy={lit} calm={reducedMotion} />
         <Ground />
+        {showTree && !reducedMotion && <PassingReindeer />}
         <Tree
           shown={showTree}
           drag={drag}
           ornaments={ornaments}
-          topper={topper}
           lit={lit}
           power={power}
           canDecorate={canDecorate}

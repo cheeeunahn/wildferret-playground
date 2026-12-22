@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { skyTexture, softDot } from './textures.js';
+import { skyTexture, snowDot, softDot } from './textures.js';
 
 // The sky is drawn in the scene rather than behind a see-through canvas, so
 // lights and fireworks can simply add their colour on top of it.
@@ -56,8 +56,8 @@ export function Moon() {
 
 export function Stars() {
   const positions = useMemo(() => {
-    const array = new Float32Array(150 * 3);
-    for (let i = 0; i < 150; i += 1) {
+    const array = new Float32Array(100 * 3);
+    for (let i = 0; i < 100; i += 1) {
       array[i * 3] = (Math.random() - 0.5) * 90;
       array[i * 3 + 1] = 5 + Math.random() * 34;
       array[i * 3 + 2] = -40;
@@ -71,10 +71,10 @@ export function Stars() {
       </bufferGeometry>
       <pointsMaterial
         map={softDot()}
-        size={0.42}
+        size={0.21}
         color="#fff6dc"
         transparent
-        opacity={0.9}
+        opacity={0.65}
         depthWrite={false}
         fog={false}
       />
@@ -82,36 +82,48 @@ export function Stars() {
   );
 }
 
-const FLAKES = 520;
-const LIGHT_FLAKES = 240;
+const SNOW_LAYERS = [
+  { count: 300, size: 0.065, opacity: 0.5, near: -15, depth: 11, speed: 0.26 },
+  { count: 210, size: 0.085, opacity: 0.8, near: -4, depth: 7, speed: 0.42 },
+  { count: 65, size: 0.1, opacity: 0.5, near: 3, depth: 4, speed: 0.55 },
+];
 
-export function Snow({ heavy, calm }) {
+function SnowLayer({ layer, heavy, calm }) {
   const ref = useRef();
   const flakes = useMemo(() => {
-    const positions = new Float32Array(FLAKES * 3);
-    const speeds = new Float32Array(FLAKES);
-    for (let i = 0; i < FLAKES; i += 1) {
-      positions[i * 3] = (Math.random() - 0.5) * 16;
-      positions[i * 3 + 1] = Math.random() * 11;
-      positions[i * 3 + 2] = -7 + Math.random() * 15;
-      speeds[i] = 0.35 + Math.random() * 0.55;
+    const positions = new Float32Array(layer.count * 3);
+    const speeds = new Float32Array(layer.count);
+    const phases = new Float32Array(layer.count);
+    for (let i = 0; i < layer.count; i += 1) {
+      positions[i * 3] = (Math.random() - 0.5) * 24;
+      positions[i * 3 + 1] = Math.random() * 13;
+      positions[i * 3 + 2] = layer.near + Math.random() * layer.depth;
+      speeds[i] = layer.speed * (0.7 + Math.random() * 0.8);
+      phases[i] = Math.random() * Math.PI * 2;
     }
-    return { positions, speeds };
-  }, []);
+    return { positions, speeds, phases };
+  }, [layer]);
 
   useEffect(() => {
-    ref.current.geometry.setDrawRange(0, heavy ? FLAKES : LIGHT_FLAKES);
-  }, [heavy]);
+    ref.current.geometry.setDrawRange(0, heavy ? layer.count : Math.floor(layer.count * 0.55));
+  }, [heavy, layer]);
 
   useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05) * (calm ? 0.4 : 1);
+    if (calm) return;
+    const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
-    const { positions, speeds } = flakes;
-    const count = heavy ? FLAKES : LIGHT_FLAKES;
+    const { positions, speeds, phases } = flakes;
+    const breeze = 0.1 + 0.13 * Math.sin(t * 0.27);
+    const count = heavy ? layer.count : Math.floor(layer.count * 0.55);
     for (let i = 0; i < count; i += 1) {
-      positions[i * 3] += Math.sin(t * 0.7 + i) * 0.12 * dt;
+      positions[i * 3] += (breeze + Math.sin(t * speeds[i] + phases[i]) * 0.19) * dt;
       positions[i * 3 + 1] -= speeds[i] * dt;
-      if (positions[i * 3 + 1] < 0) positions[i * 3 + 1] = 11;
+      if (positions[i * 3 + 1] < -0.15) {
+        positions[i * 3] = (Math.random() - 0.5) * 24;
+        positions[i * 3 + 1] = 13;
+      }
+      if (positions[i * 3] > 12) positions[i * 3] = -12;
+      if (positions[i * 3] < -12) positions[i * 3] = 12;
     }
     ref.current.geometry.attributes.position.needsUpdate = true;
   });
@@ -122,15 +134,22 @@ export function Snow({ heavy, calm }) {
         <bufferAttribute attach="attributes-position" args={[flakes.positions, 3]} />
       </bufferGeometry>
       <pointsMaterial
-        map={softDot()}
-        size={0.11}
-        color="#ffffff"
+        map={layer.near > 0 ? softDot() : snowDot()}
+        size={layer.size}
+        color="#f3f5ed"
         transparent
-        opacity={0.9}
+        opacity={layer.opacity}
         depthWrite={false}
+        toneMapped={false}
       />
     </points>
   );
+}
+
+export function Snow({ heavy, calm }) {
+  return SNOW_LAYERS.map((layer) => (
+    <SnowLayer key={layer.near} layer={layer} heavy={heavy} calm={calm} />
+  ));
 }
 
 const BURSTS = 8;
