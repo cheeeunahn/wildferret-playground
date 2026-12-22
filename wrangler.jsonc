@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "wildferret-playground",
   "compatibility_date": "2026-08-14",
+  // @a2ui/agent가 node:fs를 import한다.
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./worker/index.js",
   // 커스텀 도메인만 쓰면 미리보기 URL이 꺼진 채라, PR마다 workers.dev
   // 미리보기 링크가 생기도록 켜 둔다. 링크는 누구나 열 수 있다.
   "preview_urls": true,
@@ -10,12 +13,26 @@
   "previews": {},
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    // SPA 폴백이 모든 경로를 index.html로 받으므로, /api/*만은 Worker가
+    // 먼저 보게 한다.
+    "run_worker_first": ["/api/*"]
   },
+  // /api/quiz는 누구나 부를 수 있고 부를 때마다 비용이 든다. IP당 분당 10회.
+  "ratelimits": [
+    {
+      "name": "QUIZ_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
   "routes": [
     {
       "pattern": "playground.wildferret.dev",
       "custom_domain": true
     }
   ]
+  // ANTHROPIC_API_KEY는 암호화된 secret으로 둔다(`wrangler secret put`).
+  // 이 파일은 커밋되므로 vars에 적으면 안 된다.
 }

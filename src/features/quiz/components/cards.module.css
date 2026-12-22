@@ -1,0 +1,108 @@
+.option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid var(--mantine-color-ink-2);
+  border-radius: var(--mantine-radius-md);
+  background: var(--wf-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.option:hover:not(:disabled) {
+  border-color: var(--mantine-color-accent-6);
+  background: var(--mantine-color-accent-0);
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.option[data-state='right'] {
+  border-color: var(--mantine-color-green-7);
+  background: var(--mantine-color-green-0);
+}
+
+.option[data-state='wrong'] {
+  border-color: var(--mantine-color-red-7);
+  background: var(--mantine-color-red-0);
+}
+
+.mark {
+  flex-shrink: 0;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 600;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mantine-radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  perspective: 1200px;
+  cursor: pointer;
+}
+
+.option:focus-visible,
+.card:focus-visible {
+  outline: 2px solid var(--mantine-color-accent-6);
+  outline-offset: 2px;
+}
+
+/* Both faces share one grid cell, so the card is as tall as the longer one. */
+.inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 350ms ease;
+}
+
+.card[data-flipped] .inner {
+  transform: rotateX(180deg);
+}
+
+.face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 200px;
+  padding: 24px;
+  border: 1px solid var(--mantine-color-ink-2);
+  border-radius: var(--mantine-radius-md);
+  background: var(--wf-surface);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+  backface-visibility: hidden;
+}
+
+.back {
+  background: var(--mantine-color-accent-0);
+  font-weight: 500;
+  transform: rotateX(180deg);
+}
+
+.hint {
+  color: var(--mantine-color-ink-5);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inner {
+    transition: none;
+  }
+}

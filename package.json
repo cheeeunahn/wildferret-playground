@@ -5,18 +5,25 @@
   "type": "module",
   "packageManager": "pnpm@11.21.0",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "pnpm catalog && vite",
+    "build": "pnpm catalog && vite build",
+    "catalog": "node scripts/build-catalog.mjs",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@a2ui/agent": "^0.4.0",
+    "@a2ui/markdown-it": "^0.2.6",
+    "@a2ui/react": "^0.17.1",
+    "@a2ui/web_core": "^0.18.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@mantine/core": "^9.6.1",
     "@mantine/hooks": "^9.6.1",
     "motion": "^14.14.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.3"
+    "react-router-dom": "^7.18.3",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",

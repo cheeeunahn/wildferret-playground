@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Group, Paper, Stack, Text, Title } from '@mantine/core';
 import { FEATURES } from '../../features';
@@ -50,7 +51,10 @@ export default function SiteLayout() {
         </Group>
       </Paper>
 
-      <Outlet />
+      {/* Features may load their page lazily. */}
+      <Suspense>
+        <Outlet />
+      </Suspense>
     </PageShell>
   );
 }
