@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import styles from '../ChristmasCard.module.css';
-import { COPY } from '../copy.js';
-
-const MAX_LENGTH = 20;
+import { COPY, MAX_NAME_LENGTH } from '../copy.js';
 
 export default function NameScreen({ initial = '', onSubmit }) {
   const [value, setValue] = useState(initial);
@@ -29,7 +27,7 @@ export default function NameScreen({ initial = '', onSubmit }) {
           value={value}
           onChange={(event) => setValue(event.target.value)}
           placeholder={COPY.name.placeholder}
-          maxLength={MAX_LENGTH}
+          maxLength={MAX_NAME_LENGTH}
           autoComplete="nickname"
           enterKeyHint="done"
         />
