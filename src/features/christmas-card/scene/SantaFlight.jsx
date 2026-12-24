@@ -6,12 +6,14 @@ import sleighUrl from './sleigh.svg';
 export default function SantaFlight() {
   const sprite = useRef();
   const map = useLoader(THREE.TextureLoader, sleighUrl);
-  const elapsed = useRef(-9);
+  // Negative while waiting: the first pass comes a few seconds in.
+  const elapsed = useRef(-6);
 
   useFrame(({ camera, size }, delta) => {
     elapsed.current += Math.min(delta, 0.1);
-    const duration = 4;
-    if (elapsed.current >= duration) elapsed.current = -(40 + Math.random() * 25);
+    // An unhurried crossing, then a short wait before the next one.
+    const duration = 9;
+    if (elapsed.current >= duration) elapsed.current = -(18 + Math.random() * 12);
     const sleigh = sprite.current;
     sleigh.visible = elapsed.current >= 0;
     if (!sleigh.visible) return;

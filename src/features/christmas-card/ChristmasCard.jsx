@@ -48,6 +48,8 @@ export default function ChristmasCard() {
   const [muted, setMuted] = useState(Boolean(saved.muted));
   const [color, setColor] = useState(COLORS[0].hex);
   const [powerOpen, setPowerOpen] = useState(false);
+  // Someone who has never been to the power station gets pointed to it.
+  const [powerSeen, setPowerSeen] = useState(Boolean(saved.powerSeen || saved.lit));
   const [tutorialSeen, setTutorialSeen] = useState(Boolean(saved.tutorialSeen));
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [toast, setToast] = useState('');
@@ -65,8 +67,8 @@ export default function ChristmasCard() {
   }, []);
 
   useEffect(() => {
-    if (name) saveCard({ name, ornaments, lit, muted, tutorialSeen });
-  }, [name, ornaments, lit, muted, tutorialSeen]);
+    if (name) saveCard({ name, ornaments, lit, muted, tutorialSeen, powerSeen });
+  }, [name, ornaments, lit, muted, tutorialSeen, powerSeen]);
 
   // Browsers only allow sound after a tap, so every tap offers to start it.
   useEffect(() => {
@@ -108,6 +110,11 @@ export default function ChristmasCard() {
     }, 100);
     return () => clearInterval(timer);
   }, [lit, stage]);
+
+  const openPower = () => {
+    setPowerOpen(true);
+    setPowerSeen(true);
+  };
 
   const submitName = (value) => {
     setName(value);
@@ -226,7 +233,7 @@ export default function ChristmasCard() {
             reducedMotion={reducedMotion}
             apiRef={sceneApi}
             onRemove={remove}
-            onHamster={() => !lit && setPowerOpen(true)}
+            onHamster={() => !lit && openPower()}
             onPostbox={() => canDecorate && setStage('letter')}
             onSkyTap={skyTap}
           />
@@ -253,7 +260,8 @@ export default function ChristmasCard() {
           onDrop={drop}
           onQuickPlace={quickPlace}
           onHint={() => say(COPY.tree.dragHint)}
-          onOpenPower={() => setPowerOpen(true)}
+          nudge={!powerSeen && !tutorialOpen}
+          onOpenPower={openPower}
           onClosePower={() => setPowerOpen(false)}
           onLightsOff={lightsOff}
           onTap={tap}

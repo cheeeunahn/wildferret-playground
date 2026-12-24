@@ -22,12 +22,13 @@ function Holly() {
 
 function Envelope({ name, onOpen }) {
   return (
-    <div className={styles.envelopeScene}>
+    // A tap anywhere in the scene opens the letter. The envelope is the real
+    // button, for a keyboard and a screen reader; its click arrives here too.
+    <div className={styles.envelopeScene} onClick={onOpen}>
       <p className={styles.envelopeEyebrow}>A LITTLE CHRISTMAS LETTER</p>
       <button
         className={styles.envelope}
         type="button"
-        onClick={onOpen}
         aria-label={`${COPY.envelope.to(name)} ${COPY.envelope.open}`}
       >
         <svg className={styles.envelopeArt} viewBox="0 0 400 264" fill="none" aria-hidden="true">
