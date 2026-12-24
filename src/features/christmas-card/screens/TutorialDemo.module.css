@@ -1,0 +1,55 @@
+.scene {
+  display: block;
+  width: 100%;
+  height: clamp(76px, 16dvh, 112px);
+  border-radius: 12px;
+  background: linear-gradient(#18233a, #304258);
+}
+
+.scene g { animation-duration: 3.6s; animation-iteration-count: infinite; }
+.drag, .dragHand { animation-name: drag; }
+.swipe { animation-name: swipe; }
+.remove { animation-name: remove; }
+.turn { transform-origin: 107px 60px; animation-name: turn; }
+.pump { animation-name: pump; }
+.lights { animation-name: lights; }
+.wheel { transform-origin: 186px 56px; animation-name: spin; }
+.tap { animation-name: tap; }
+.burst { animation-name: burst; }
+.letter { animation-name: letter; }
+
+@keyframes drag {
+  0%, 18% { transform: translate(0, 0); }
+  60%, 95%, 100% { transform: translate(45px, -24px); }
+}
+@keyframes swipe {
+  0%, 24% { transform: translate(0, 0); }
+  38% { transform: translate(8px, 5px); }
+  75%, 100% { transform: translate(45px, 5px); }
+}
+@keyframes remove { 0%, 18% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@keyframes turn {
+  0%, 38% { transform: perspective(220px) rotateY(-38deg); }
+  75%, 100% { transform: perspective(220px) rotateY(48deg); }
+}
+@keyframes pump {
+  0%, 20%, 40%, 60%, 100% { transform: translate(4px, 5px); }
+  10%, 30%, 50% { transform: translate(0, 0); }
+}
+@keyframes spin { 0% { transform: rotate(0); } 68%, 100% { transform: rotate(290deg); } }
+@keyframes lights { 0%, 50% { opacity: .12; } 63%, 100% { opacity: 1; filter: drop-shadow(0 0 3px #ffcf70); } }
+@keyframes tap { 0%, 100% { transform: translate(16px, 12px); } 30%, 47% { transform: translate(0, 0); } }
+@keyframes burst {
+  0%, 30% { opacity: 0; transform: scale(.1); }
+  37% { opacity: 1; }
+  70% { opacity: 1; transform: scale(1.2); }
+  90%, 100% { opacity: 0; transform: scale(1.4); }
+}
+@keyframes letter {
+  0%, 30% { opacity: 0; transform: translate(-14px, 18px); }
+  52%, 100% { opacity: 1; transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene g { animation: none; }
+  .drag { transform: translate(45px, -24px); }
+}

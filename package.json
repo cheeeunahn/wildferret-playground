@@ -13,10 +13,13 @@
   "dependencies": {
     "@mantine/core": "^9.6.1",
     "@mantine/hooks": "^9.6.1",
+    "@react-three/fiber": "^9.8.2",
     "motion": "^14.14.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.3"
+    "react-router-dom": "^7.18.3",
+    "three": "^0.188.0",
+    "tone": "^15.1.22"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 58" width="320" height="116">
+  <defs>
+    <g id="deer" fill="#978f80" stroke="#978f80" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1 20l6 2q8-5 16-3l8-9 5 1 4 4-5 2-4-1-6 12q-7 4-15 0l-6 1z"/>
+      <path d="m10 26-5 8-7 2m16-10-1 8-6 6m14-15 6 5 8-1m-11-7 7 3 6-5" fill="none" stroke-width="2.6"/>
+      <path d="m32 12-5-6-2-5m4 8-7-3m10 5 1-7 3-3m-3 5-3-4" fill="none" stroke-width="1.8"/>
+    </g>
+  </defs>
+  <path d="M34 30Q68 51 91 28Q111 35 141 16" fill="none" stroke="#b4a483" stroke-width="1.4"/>
+  <path d="M7 33q-4-14 7-16l-1-4 8 2-2 3q11 4 9 15" fill="#91846e"/>
+  <path d="M22 34q-1-13 7-15l6 2 2 7 9 1-1 4-12-1z" fill="#a36660"/>
+  <circle cx="31" cy="18" r="5" fill="#cfbda5"/>
+  <path d="m24 17 6-10 6 8z" fill="#a36660"/>
+  <path d="M3 28q5 7 16 6l21-1q8 0 11-10 4 17-10 19H17Q7 41 3 28" fill="#9b665e"/>
+  <path d="m16 42 3 5m17-5 3 5M8 48h35q9 0 12-7" fill="none" stroke="#d4bc8f" stroke-width="2.6" stroke-linecap="round"/>
+  <use href="#deer" transform="translate(59 8) rotate(-5 20 20)"/>
+  <use href="#deer" transform="translate(111 1) rotate(-9 20 20)"/>
+</svg>

@@ -11,6 +11,7 @@ deployed to Cloudflare Workers as static assets.
 | `/songs/` | the Strudel piece archive and its player |
 | `/tools/` | the tools tab: pick a tool, use it inside the page |
 | `/tools/<tool-id>/` | one tool on its own page, without the site chrome |
+| `/christmas-card/` | an interactive 3D Christmas card; unlisted, with its own HTML entry |
 | `/otaku-diary`, `/otaku-diary/privacy` | 301 to [deepdivelog.app](https://deepdivelog.app), where the anime diary now lives as 다이브로그 (`public/_redirects`) |
 
 Routing is client-side (`react-router-dom`), so `wrangler.jsonc` sets
@@ -73,6 +74,24 @@ shared site layout, as tools currently does for the full-window tool view.
 `src/features/index.js` has two lists for pages that stay out of the
 navigation: `UNLISTED_PAGES` sit inside the site frame, and
 `STANDALONE_PAGES` fill the whole screen themselves.
+
+## The Christmas card
+
+`/christmas-card/` is a card to send to friends: they enter a name, read a
+letter, decorate a tree, and can light it by tapping to make a hamster run in
+its wheel. It is written for phones, in Korean.
+
+- It is a second page (`christmas-card/index.html`, listed in
+  `vite.config.js`) rather than a route of the app, so it has its own title
+  and link preview and skips the site's scripts. Nothing links to it, and it
+  asks search engines not to index it.
+- The code is in `src/features/christmas-card/`: `screens/` is the HTML on top
+  (name, letter, controls), `scene/` is the 3D scene (`three` with
+  `@react-three/fiber`), and `audio.js` is the sound (Tone.js).
+- Every model is built in code. The carol is played on recorded piano notes in
+  `sounds/piano/`, which are CC BY 3.0; see `sounds/CREDITS.md`.
+- There is no backend. The name and the tree are kept in the browser's
+  `localStorage`.
 
 ## Deploys and pull requests
 
