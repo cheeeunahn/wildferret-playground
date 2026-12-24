@@ -17,6 +17,15 @@ import Tree from './Tree.jsx';
 import { Fireworks, Moon, Sky, Snow, Stars } from './Weather.jsx';
 
 const FOV = 38;
+
+// A phone has a small, dense screen and a weaker graphics chip: it starts at
+// a lower resolution and with lighter anti-aliasing than a laptop.
+const TOUCH = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches ?? false;
+const START_DPR = Math.max(1, Math.min(window.devicePixelRatio || 1, TOUCH ? 1.5 : 1.75));
+const MIN_DPR = 0.85;
+const SAMPLES = TOUCH ? 2 : 4;
+const SLOW_FRAME = 1 / 42; // seconds; slower than this on average is felt
+const WINDOW = 45; // frames averaged before judging
 const LOOK_AT = [0, 1.75, 0];
 // The tree and the hamster's wheel together are about this wide.
 const SCENE_WIDTH = 4.3;
@@ -53,6 +62,54 @@ function Rig({ lift }) {
   return null;
 }
 
+// Drops the drawing resolution a step at a time while the device cannot keep
+// up. The scene is nearly all pixel work (bloom, soft shadows), so fewer
+// pixels is what buys frames. It never climbs back, so it cannot flicker.
+function AdaptiveResolution() {
+  const setDpr = useThree((state) => state.setDpr);
+  const q = useRef({ dpr: START_DPR, frames: 0, time: 0, skip: 2, before: 0, done: false });
+
+  useFrame((_, delta) => {
+    const s = q.current;
+    // A long gap is a hidden tab or a stall, not a slow device.
+    if (s.done || delta > 0.25) return;
+    s.frames += 1;
+    s.time += delta;
+    if (s.frames < WINDOW) return;
+    const average = s.time / s.frames;
+    s.frames = 0;
+    s.time = 0;
+    // The window after loading, or after a change, is not representative.
+    if (s.skip > 0) {
+      s.skip -= 1;
+      return;
+    }
+    if (s.before) {
+      // Fewer pixels did not help: the frame rate is capped by something
+      // else (a power-saving mode, say), so give the sharpness back.
+      if (average > s.before * 0.9) {
+        s.dpr = s.previous;
+        setDpr(s.dpr);
+        s.done = true;
+        return;
+      }
+      s.before = 0;
+    }
+    if (average < SLOW_FRAME) return;
+    if (s.dpr <= MIN_DPR) {
+      s.done = true;
+      return;
+    }
+    s.previous = s.dpr;
+    s.before = average;
+    s.dpr = Math.max(MIN_DPR, s.dpr * 0.8);
+    s.skip = 1;
+    setDpr(s.dpr);
+  });
+
+  return null;
+}
+
 // Reflections for the shiny things. A neutral studio room, generated in the
 // browser, turned down low so the night stays a night.
 function Reflections() {
@@ -80,7 +137,7 @@ function Effects({ renderNow }) {
   const composer = useMemo(() => {
     const target = new THREE.WebGLRenderTarget(1, 1, {
       type: THREE.HalfFloatType,
-      samples: 4,
+      samples: SAMPLES,
     });
     const made = new EffectComposer(gl, target);
     made.addPass(new RenderPass(scene, camera));
@@ -291,7 +348,7 @@ export default function Scene({
     >
       <Canvas
         shadows
-        dpr={[1, 1.75]}
+        dpr={START_DPR}
         camera={{ fov: FOV, near: 0.1, far: 140, position: [0, 2.5, 13] }}
         // Anti-aliasing happens in the effects' own render target instead.
         gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
@@ -305,6 +362,7 @@ export default function Scene({
         }}
       >
         <Rig lift={lifted ? 0.09 : 0} />
+        <AdaptiveResolution />
         <Reflections />
         <Effects renderNow={renderNow} />
         <Bridge apiRef={apiRef} launch={launch} renderNow={renderNow} treeDrop={treeDrop} />

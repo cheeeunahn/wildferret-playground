@@ -74,11 +74,13 @@ export default function ChristmasCard() {
     const unlock = () => audio.unlock();
     const onVisibility = () => audio.setHidden(document.hidden);
     window.addEventListener('pointerup', unlock);
+    window.addEventListener('touchend', unlock);
     window.addEventListener('click', unlock);
     window.addEventListener('keydown', unlock);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('pointerup', unlock);
+      window.removeEventListener('touchend', unlock);
       window.removeEventListener('click', unlock);
       window.removeEventListener('keydown', unlock);
       document.removeEventListener('visibilitychange', onVisibility);

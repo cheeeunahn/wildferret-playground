@@ -1024,6 +1024,23 @@
   }
 }
 
+/* Blurring what is behind a panel means blurring the moving 3D scene again
+   on every frame, which a phone feels. There the panels are simply a little
+   more solid. */
+@media (hover: none) and (pointer: coarse) {
+  .app {
+    --panel: rgba(12, 31, 38, 0.92);
+  }
+
+  .lights[data-lit='true'],
+  .iconButton,
+  .shelf,
+  .tutorial {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app *,
   .app *::before {

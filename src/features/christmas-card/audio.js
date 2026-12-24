@@ -150,11 +150,24 @@ function applyCarol() {
   if (!wantCarol && transport.state === 'started') transport.stop();
 }
 
+// An iPhone with its ring switch on silent mutes web audio unless the page
+// says it is playing media, the way a video site does. The card's own sound
+// button is still there to turn it off.
+try {
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
+} catch {
+  // An older browser: nothing to set.
+}
+
 // Call from a tap or key press. Safe to call on every one of them.
 export function unlock() {
-  if (!Tone || rig) return;
+  if (!Tone) return;
   try {
-    Tone.start();
+    // Asked again on every tap until it takes: a phone may refuse the first
+    // kind of event, and suspends the sound again after a call or a trip to
+    // another app.
+    if (Tone.getContext().state !== 'running') Tone.start().catch(() => {});
+    if (rig) return;
     rig = build();
     applyMute();
     applyCarol();
