@@ -1,4 +1,5 @@
 export const SENDER = 'Chee Eun';
+export const MAX_NAME_LENGTH = 20;
 
 export const COPY = {
   name: {

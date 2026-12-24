@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import styles from './ChristmasCard.module.css';
 import * as audio from './audio.js';
-import { COPY } from './copy.js';
+import { COPY, MAX_NAME_LENGTH } from './copy.js';
 import { COLORS, MAX_ORNAMENTS, sanitizeOrnaments } from './ornaments.js';
 import { loadCard, saveCard } from './storage.js';
 import Letter from './screens/Letter.jsx';
@@ -28,20 +28,42 @@ function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
+// The card is sent as a link that already says who it is for:
+// /christmas-card/?name=실비아
+function nameFromLink() {
+  try {
+    const value = new URLSearchParams(window.location.search).get('name') ?? '';
+    // Counted in whole characters, so an emoji is never cut in half.
+    return Array.from(value.trim()).slice(0, MAX_NAME_LENGTH).join('').trim();
+  } catch {
+    return '';
+  }
+}
+
+// What this browser kept from an earlier visit. A link for somebody else
+// starts from a bare tree: only the sound setting carries over.
+function loadFor(linkName) {
+  const data = loadCard();
+  if (linkName && data.name !== linkName) return { muted: data.muted };
+  return data;
+}
+
 function newId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export default function ChristmasCard() {
-  const [saved] = useState(loadCard);
+  const [linkName] = useState(nameFromLink);
+  const [saved] = useState(() => loadFor(linkName));
   const [webgl] = useState(supportsWebGL);
   const [reducedMotion] = useState(prefersReducedMotion);
   const hasSavedName = typeof saved.name === 'string' && saved.name.trim() !== '';
 
-  // Every visit opens on the name screen, like opening the card again. A
-  // returning friend finds their name filled in and their tree as they left it.
-  const [name, setName] = useState(hasSavedName ? saved.name : '');
-  const [stage, setStage] = useState('name');
+  // A link with a name opens straight on the envelope. Without one the card
+  // asks, and a returning friend finds their name filled in. Either way the
+  // tree is as they left it.
+  const [name, setName] = useState(linkName || (hasSavedName ? saved.name : ''));
+  const [stage, setStage] = useState(linkName ? 'letter' : 'name');
   const [letterSeen, setLetterSeen] = useState(false);
   const [ornaments, setOrnaments] = useState(() => sanitizeOrnaments(saved.ornaments));
   const [lit, setLit] = useState(Boolean(saved.lit));
