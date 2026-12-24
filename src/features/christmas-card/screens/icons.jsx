@@ -106,15 +106,6 @@ function Line({ children }) {
   );
 }
 
-export function LetterIcon() {
-  return (
-    <Line>
-      <rect x="3" y="5.5" width="18" height="13" rx="2" />
-      <path d="M3.5 7.5 12 13l8.5-5.5" />
-    </Line>
-  );
-}
-
 export function SoundIcon({ muted }) {
   return (
     <Line>
@@ -130,6 +121,14 @@ export function HelpIcon() {
       <circle cx="12" cy="12" r="9" />
       <path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.3c-.8.5-1.2 1-1.2 1.9" />
       <path d="M12 16.9v.1" />
+    </Line>
+  );
+}
+
+export function TrashIcon() {
+  return (
+    <Line>
+      <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10 10.5v5.5M14 10.5v5.5" />
     </Line>
   );
 }

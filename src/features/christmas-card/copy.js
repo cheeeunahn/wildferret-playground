@@ -1,4 +1,4 @@
-export const SENDER = 'wildferret';
+export const SENDER = 'Chee Eun';
 
 export const COPY = {
   name: {
@@ -12,7 +12,7 @@ export const COPY = {
     open: '편지 열어 보기',
   },
   letter: {
-    date: '2026년 12월',
+    date: '2026년 12월 25일',
     greeting: (name) => `${name}님께`,
     body: [
       '올해도 정말 수고 많았어요.',
@@ -29,14 +29,14 @@ export const COPY = {
   tree: {
     title: (name) => `${name}님의 트리`,
     litTitle: (name) => `메리 크리스마스, ${name}님!`,
-    skyHint: '하늘을 톡 눌러 보세요',
     clear: '모두 떼기',
     ornaments: '장식',
     colors: '색',
     full: '장식을 더 달 자리가 없어요',
-    invite: '전기를 만들면 트리에 불이 켜져요',
+    dragHint: '장식을 트리까지 끌어다 놓아 주세요',
+    dropMiss: '트리 위에 놓아 주세요',
+    lightsOn: '불 켜기',
     lightsOff: '불 끄기',
-    letter: '편지 다시 보기',
     help: '꾸미는 방법 보기',
     soundOn: '소리 끄기',
     soundOff: '소리 켜기',
@@ -47,21 +47,32 @@ export const COPY = {
     next: '다음',
     start: '꾸미기 시작',
     steps: [
-      { title: '장식을 골라요', text: '아래에서 마음에 드는 장식과 색을 골라 주세요.' },
       {
-        title: '트리를 톡 눌러요',
-        text: '누른 자리에 장식이 달려요. 달린 장식을 다시 누르면 떼어지고, 옆으로 밀면 트리가 돌아가요.',
+        title: '장식을 끌어다 놓아요',
+        text: '아래에서 색을 고르고, 마음에 드는 장식을 트리까지 끌어다 놓으면 그 자리에 달려요.',
+      },
+      {
+        title: '떼고, 돌려 봐요',
+        text: '달린 장식을 톡 누르면 떼어지고, 트리를 옆으로 밀면 돌아가요.',
       },
       {
         title: '불을 켜 볼까요?',
         text: '햄스터를 달리게 해서 전기를 만들면 트리에 불이 켜져요. 안 해도 괜찮아요.',
       },
+      {
+        title: '하늘을 톡 눌러 보세요',
+        text: '트리에 불이 켜지면 하늘을 눌러 보세요. 누른 자리에서 불꽃이 터져요.',
+      },
+      {
+        title: '편지를 다시 읽어요',
+        text: '트리 옆 우체통이나 그 위에 앉은 새를 톡 누르면 편지를 다시 볼 수 있어요.',
+      },
     ],
   },
   power: {
     title: '햄찌 발전소',
-    hint: '빠르게 눌러 주세요. 멈추면 전기가 빠져요.',
-    tap: '달려!',
+    hint: '빠르게 버튼을 눌러주세요.',
+    tap: '달려라 햄스터!',
     close: '그만하기',
     done: '불이 켜졌어요!',
   },

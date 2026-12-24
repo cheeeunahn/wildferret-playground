@@ -46,11 +46,10 @@ export default function ChristmasCard() {
   const [ornaments, setOrnaments] = useState(() => sanitizeOrnaments(saved.ornaments));
   const [lit, setLit] = useState(Boolean(saved.lit));
   const [muted, setMuted] = useState(Boolean(saved.muted));
-  const [selected, setSelected] = useState({ type: 'bauble', color: COLORS[0].hex });
+  const [color, setColor] = useState(COLORS[0].hex);
   const [powerOpen, setPowerOpen] = useState(false);
   const [tutorialSeen, setTutorialSeen] = useState(Boolean(saved.tutorialSeen));
   const [tutorialOpen, setTutorialOpen] = useState(false);
-  const [skyHint, setSkyHint] = useState(true);
   const [toast, setToast] = useState('');
 
   // The charge changes on every tap and every frame, so it lives outside React
@@ -120,17 +119,42 @@ export default function ChristmasCard() {
     if (!tutorialSeen) setTutorialOpen(true);
   };
 
-  const place = useCallback(
-    (p) => {
-      if (ornaments.length >= MAX_ORNAMENTS) {
-        say(COPY.tree.full);
+  const hang = (type, p) => {
+    setOrnaments((list) => [...list, { id: newId(), type, color, p }]);
+    audio.chime();
+  };
+
+  // An ornament let go at a point on the screen hangs where that point meets
+  // the tree.
+  const drop = (type, x, y) => {
+    if (ornaments.length >= MAX_ORNAMENTS) {
+      say(COPY.tree.full);
+      return;
+    }
+    const p = sceneApi.current?.dropAt(x, y);
+    if (p) hang(type, p);
+    else say(COPY.tree.dropMiss);
+  };
+
+  // Without a pointer there is nowhere to let go, so a spot is picked on the
+  // side of the tree that faces the viewer.
+  const quickPlace = (type) => {
+    if (ornaments.length >= MAX_ORNAMENTS) {
+      say(COPY.tree.full);
+      return;
+    }
+    for (let i = 0; i < 24; i += 1) {
+      const p = sceneApi.current?.dropAt(
+        window.innerWidth * (0.5 + (Math.random() - 0.5) * 0.3),
+        window.innerHeight * (0.25 + Math.random() * 0.4),
+      );
+      if (p) {
+        hang(type, p);
         return;
       }
-      setOrnaments((list) => [...list, { id: newId(), ...selected, p }]);
-      audio.chime();
-    },
-    [ornaments.length, say, selected],
-  );
+    }
+    say(COPY.tree.dropMiss);
+  };
 
   const remove = useCallback((id) => {
     setOrnaments((list) => list.filter((o) => o.id !== id));
@@ -165,7 +189,6 @@ export default function ChristmasCard() {
     power.current.charge = 0;
     power.current.speed = 0;
     setLit(false);
-    setSkyHint(true);
     audio.pop();
   };
 
@@ -181,8 +204,9 @@ export default function ChristmasCard() {
 
   const skyTap = useCallback(() => {
     audio.firework();
-    setSkyHint(false);
   }, []);
+
+  const canDecorate = stage === 'tree' && !powerOpen && !tutorialOpen;
 
   return (
     <div className={styles.app}>
@@ -195,13 +219,13 @@ export default function ChristmasCard() {
             ornaments={ornaments}
             lit={lit}
             power={power}
-            canDecorate={stage === 'tree' && !powerOpen && !tutorialOpen}
+            canDecorate={canDecorate}
             lifted={stage === 'tree' && powerOpen}
             reducedMotion={reducedMotion}
             apiRef={sceneApi}
-            onPlace={place}
             onRemove={remove}
             onHamster={() => !lit && setPowerOpen(true)}
+            onPostbox={() => canDecorate && setStage('letter')}
             onSkyTap={skyTap}
           />
         </Suspense>
@@ -218,18 +242,19 @@ export default function ChristmasCard() {
           name={name}
           lit={lit}
           muted={muted}
-          selected={selected}
+          color={color}
           hasDecorations={ornaments.length > 0}
           powerOpen={powerOpen}
           power={power}
-          skyHint={skyHint}
-          onSelect={setSelected}
+          onColor={setColor}
           onClear={clear}
+          onDrop={drop}
+          onQuickPlace={quickPlace}
+          onHint={() => say(COPY.tree.dragHint)}
           onOpenPower={() => setPowerOpen(true)}
           onClosePower={() => setPowerOpen(false)}
           onLightsOff={lightsOff}
           onTap={tap}
-          onLetter={() => setStage('letter')}
           onHelp={() => setTutorialOpen(true)}
           onToggleMute={() => setMuted((value) => !value)}
         />

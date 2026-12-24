@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { OrnamentModel, TOPPER_GEOMETRY } from './ornamentModels.jsx';
@@ -149,6 +149,12 @@ function useSpring(ref, target, stiffness = 170, damping = 13) {
   const state = useRef({ x: 0, v: 0, at: null });
   useFrame((_, delta) => {
     const s = state.current;
+    // A new target while still on the way to the old one: the spring is no
+    // longer resting where it last came to rest, so it has to run again.
+    if (s.target !== target) {
+      s.target = target;
+      s.at = null;
+    }
     if (s.at === target) return;
     const dt = Math.min(delta, 0.05);
     s.v += (stiffness * (target - s.x) - damping * s.v) * dt;
@@ -174,7 +180,7 @@ function Pop({ children, ...props }) {
   );
 }
 
-function Branches({ onClick }) {
+function Branches({ hitRef }) {
   const tiers = useMemo(
     () =>
       TIERS.map((tier, i) => ({
@@ -191,8 +197,11 @@ function Branches({ onClick }) {
         <cylinderGeometry args={[0.15, 0.22, 1, 14]} />
         <meshStandardMaterial color="#5a3a24" roughness={0.95} />
       </mesh>
+      {/* A tap on the branches does nothing itself, but it is not a tap on
+          the sky either, so it must not fall through to the fireworks. */}
+      <group ref={hitRef} onClick={(event) => event.stopPropagation()}>
       {tiers.map((tier) => (
-        <group key={tier.key} onClick={onClick}>
+        <group key={tier.key}>
           <mesh geometry={tier.needles} castShadow receiveShadow>
             <meshPhysicalMaterial
               vertexColors
@@ -215,6 +224,7 @@ function Branches({ onClick }) {
           </mesh>
         </group>
       ))}
+      </group>
     </>
   );
 }
@@ -371,11 +381,12 @@ export default function Tree({
   lit,
   power,
   canDecorate,
-  onPlace,
+  dropRef,
   onRemove,
 }) {
   const spin = useRef();
   const grow = useRef();
+  const branches = useRef();
   useSpring(grow, shown ? 1 : 0, 60, 9);
 
   useFrame(() => {
@@ -387,20 +398,27 @@ export default function Tree({
     spin.current.rotation.y = d.rot;
   });
 
-  const place = (event) => {
-    if (!canDecorate) return;
-    event.stopPropagation();
-    if (event.delta > TAP_SLOP) return;
-    const p = spin.current.worldToLocal(event.point.clone());
-    const reach = Math.hypot(p.x, p.z) || 1;
-    // Hang it just off the branch rather than half inside it.
-    const out = 0.08 / reach;
-    onPlace([
-      Number((p.x * (1 + out)).toFixed(3)),
-      Number((p.y - 0.04).toFixed(3)),
-      Number((p.z * (1 + out)).toFixed(3)),
-    ]);
-  };
+  // Where a dragged ornament lands: the first branch along the ray, turned
+  // into the spinning tree's own coordinates so it stays put as the tree turns.
+  useEffect(() => {
+    dropRef.current = (raycaster) => {
+      if (!canDecorate) return null;
+      const [hit] = raycaster.intersectObject(branches.current, true);
+      if (!hit) return null;
+      const p = spin.current.worldToLocal(hit.point.clone());
+      const reach = Math.hypot(p.x, p.z) || 1;
+      // Hang it just off the branch rather than half inside it.
+      const out = 0.08 / reach;
+      return [
+        Number((p.x * (1 + out)).toFixed(3)),
+        Number((p.y - 0.04).toFixed(3)),
+        Number((p.z * (1 + out)).toFixed(3)),
+      ];
+    };
+    return () => {
+      dropRef.current = null;
+    };
+  }, [canDecorate, dropRef]);
 
   const remove = (event, id) => {
     if (!canDecorate) return;
@@ -412,7 +430,7 @@ export default function Tree({
   return (
     <group ref={grow} scale={0.0001} visible={false}>
       <group ref={spin}>
-        <Branches onClick={place} />
+        <Branches hitRef={branches} />
         <Garland />
         {GIFTS.map((gift) => (
           <Gift key={gift.box} {...gift} />

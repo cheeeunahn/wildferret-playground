@@ -180,7 +180,7 @@ function Body({ bodyRef, eyes, paws }) {
   );
 }
 
-// A "z z Z" that drifts up while the hamster sleeps.
+// A "z z Z" that drifts up while the hamster sleeps, before the tree is lit.
 function sleepTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
@@ -198,7 +198,7 @@ function sleepTexture() {
   return texture;
 }
 
-export default function Hamster({ shown, power, onClick }) {
+export default function Hamster({ shown, power, lit, onClick }) {
   const root = useRef();
   const wheel = useRef();
   const body = useRef();
@@ -237,7 +237,9 @@ export default function Hamster({ shown, power, onClick }) {
       paw.position.y = 0.025 + Math.max(0, Math.cos(s.stride + phase)) * 0.035 * running;
     });
 
-    const asleep = 1 - Math.min(running * 6, 1);
+    // It ran to light the tree, so while the lights are on it stays up to
+    // watch them: eyes open, no snoring.
+    const asleep = lit ? 0 : 1 - Math.min(running * 6, 1);
     eyes.current.forEach((eye) => {
       if (eye) eye.scale.y = asleep > 0.5 ? 0.14 : 1;
     });

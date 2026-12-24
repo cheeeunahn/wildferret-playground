@@ -11,6 +11,7 @@ import styles from '../ChristmasCard.module.css';
 import PassingReindeer from './PassingReindeer.jsx';
 import SantaFlight from './SantaFlight.jsx';
 import Hamster from './Hamster.jsx';
+import Postbox from './Postbox.jsx';
 import { snowSurface, softDot } from './textures.js';
 import Tree from './Tree.jsx';
 import { Fireworks, Moon, Sky, Snow, Stars } from './Weather.jsx';
@@ -197,26 +198,34 @@ function Ground() {
 }
 
 // What the page outside the canvas can ask of the scene: a still frame for
-// the picture, and fireworks.
-function Bridge({ apiRef, launch, renderNow }) {
+// the picture, fireworks, and where on the tree a point of the screen lands.
+function Bridge({ apiRef, launch, renderNow, treeDrop }) {
   const { gl, camera } = useThree();
   useEffect(() => {
     const raycaster = new THREE.Raycaster();
     const backdrop = new THREE.Plane(new THREE.Vector3(0, 0, 1), 3);
     const hit = new THREE.Vector3();
+    const toNdc = (clientX, clientY) => {
+      const rect = gl.domElement.getBoundingClientRect();
+      return new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1,
+      );
+    };
     apiRef.current = {
+      // The spot on the branches under a point of the screen, in the tree's
+      // own coordinates, or null when the point is off the tree.
+      dropAt(clientX, clientY) {
+        raycaster.setFromCamera(toNdc(clientX, clientY), camera);
+        return treeDrop.current?.(raycaster) ?? null;
+      },
       snapshot() {
         renderNow.current?.();
         return gl.domElement;
       },
       // Bursts go off on a plane a little behind the tree, where the tap was.
       fireworkAt(clientX, clientY) {
-        const rect = gl.domElement.getBoundingClientRect();
-        const ndc = new THREE.Vector2(
-          ((clientX - rect.left) / rect.width) * 2 - 1,
-          -((clientY - rect.top) / rect.height) * 2 + 1,
-        );
-        raycaster.setFromCamera(ndc, camera);
+        raycaster.setFromCamera(toNdc(clientX, clientY), camera);
         if (!raycaster.ray.intersectPlane(backdrop, hit)) return false;
         if (hit.y < 1.2) return false;
         launch.current?.(hit.x, hit.y, hit.z);
@@ -229,7 +238,7 @@ function Bridge({ apiRef, launch, renderNow }) {
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, camera, gl, launch, renderNow]);
+  }, [apiRef, camera, gl, launch, renderNow, treeDrop]);
   return null;
 }
 
@@ -242,13 +251,14 @@ export default function Scene({
   lifted,
   reducedMotion,
   apiRef,
-  onPlace,
   onRemove,
   onHamster,
+  onPostbox,
   onSkyTap,
 }) {
   const drag = useRef({ active: false, x: 0, vel: 0, rot: 0 });
   const launch = useRef(null);
+  const treeDrop = useRef(null);
   const renderNow = useRef(null);
   const showTree = stage === 'tree';
 
@@ -297,7 +307,7 @@ export default function Scene({
         <Rig lift={lifted ? 0.09 : 0} />
         <Reflections />
         <Effects renderNow={renderNow} />
-        <Bridge apiRef={apiRef} launch={launch} renderNow={renderNow} />
+        <Bridge apiRef={apiRef} launch={launch} renderNow={renderNow} treeDrop={treeDrop} />
         <fog attach="fog" args={['#3c5861', 17, 58]} />
         <Lights power={power} lit={lit} />
         <Sky />
@@ -314,10 +324,11 @@ export default function Scene({
           lit={lit}
           power={power}
           canDecorate={canDecorate}
-          onPlace={onPlace}
+          dropRef={treeDrop}
           onRemove={onRemove}
         />
-        <Hamster shown={showTree} power={power} onClick={onHamster} />
+        <Hamster shown={showTree} power={power} lit={lit} onClick={onHamster} />
+        <Postbox shown={showTree} onClick={onPostbox} />
         <Fireworks apiRef={launch} />
       </Canvas>
     </div>

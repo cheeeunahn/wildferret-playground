@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import styles from '../ChristmasCard.module.css';
 import { COPY } from '../copy.js';
 import { COLORS, ORNAMENT_TYPES } from '../ornaments.js';
 import {
   CloseIcon,
   HelpIcon,
-  LetterIcon,
   OrnamentIcon,
   SoundIcon,
+  TrashIcon,
 } from './icons.jsx';
 
 const LAMPS = 12;
@@ -38,6 +39,7 @@ function PowerPanel({ power, lit, onTap, onClose }) {
           <CloseIcon />
         </button>
       </div>
+      <p className={styles.shelfLead}>{lit ? COPY.power.done : COPY.power.hint}</p>
       <div
         className={styles.gauge}
         role="progressbar"
@@ -74,36 +76,127 @@ function PowerPanel({ power, lit, onTap, onClose }) {
       >
         {COPY.power.tap}
       </button>
-      <p className={styles.shelfNote}>{lit ? COPY.power.done : COPY.power.hint}</p>
     </section>
   );
 }
 
-// No panel: the ornaments lie straight on the snow at the foot of the scene,
-// and the one in hand is held up.
+const DRAG_SLOP = 6;
+// A finger hides what is under it, so on touch the ornament rides above it.
+const TOUCH_LIFT = 44;
+
+// One panel at the foot of the scene: ornaments to drag up onto the tree,
+// and under them the colour they come in.
 function Tray({
-  selected,
+  color,
   hasDecorations,
-  onSelect,
+  onColor,
   onClear,
+  onDrop,
+  onQuickPlace,
+  onHint,
 }) {
+  const [held, setHeld] = useState(null);
+  const gesture = useRef(null);
+  const ghost = useRef(null);
+  const lastDrop = useRef(0);
+
+  // Moved straight on the element: a state update per pointer move would
+  // redraw the whole tray.
+  const moveGhost = (element) => {
+    const g = gesture.current;
+    if (!element || !g) return;
+    element.style.transform = `translate(${g.x}px, ${g.y}px) translate(-50%, -50%)`;
+  };
+
+  const down = (event, type) => {
+    if (event.button !== 0 || gesture.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    gesture.current = {
+      type,
+      pointer: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: event.clientX,
+      y: event.clientY,
+      lift: event.pointerType === 'mouse' ? 0 : TOUCH_LIFT,
+      dragging: false,
+    };
+  };
+
+  const move = (event) => {
+    const g = gesture.current;
+    if (!g || g.pointer !== event.pointerId) return;
+    if (!g.dragging) {
+      if (Math.hypot(event.clientX - g.startX, event.clientY - g.startY) < DRAG_SLOP) return;
+      g.dragging = true;
+      setHeld(g.type);
+    }
+    g.x = event.clientX;
+    g.y = event.clientY - g.lift;
+    moveGhost(ghost.current);
+  };
+
+  const up = (event) => {
+    const g = gesture.current;
+    if (!g || g.pointer !== event.pointerId) return;
+    gesture.current = null;
+    if (!g.dragging) return;
+    lastDrop.current = performance.now();
+    setHeld(null);
+    onDrop(g.type, g.x, g.y);
+  };
+
+  const cancel = (event) => {
+    if (gesture.current?.pointer !== event.pointerId) return;
+    gesture.current = null;
+    setHeld(null);
+  };
+
+  const click = (event, type) => {
+    // The click that ends a drag is not a tap.
+    if (performance.now() - lastDrop.current < 400) return;
+    // A keyboard cannot drag, so Enter hangs the ornament somewhere on the tree.
+    if (event.detail === 0) onQuickPlace(type);
+    else onHint();
+  };
+
   return (
     <section className={styles.shelf}>
-      <div className={styles.picks} role="radiogroup" aria-label={COPY.tree.ornaments}>
+      <div className={styles.picks} role="group" aria-label={COPY.tree.ornaments}>
         {ORNAMENT_TYPES.map((item) => (
           <button
             key={item.id}
             className={styles.cell}
             type="button"
-            role="radio"
-            aria-checked={selected.type === item.id}
             aria-label={item.label}
-            onClick={() => onSelect({ ...selected, type: item.id })}
+            data-held={held === item.id}
+            onPointerDown={(event) => down(event, item.id)}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={cancel}
+            onClick={(event) => click(event, item.id)}
           >
-            <OrnamentIcon type={item.id} color={selected.color} />
+            <OrnamentIcon type={item.id} color={color} />
           </button>
         ))}
       </div>
+      {held
+        ? // On the body: the shelf's own animation would otherwise pin a
+          // fixed element to the shelf instead of the screen.
+          createPortal(
+            <div
+              className={styles.ghost}
+              ref={(element) => {
+                ghost.current = element;
+                moveGhost(element);
+              }}
+              aria-hidden="true"
+            >
+              <OrnamentIcon type={held} color={color} />
+            </div>,
+            document.body,
+          )
+        : null}
       <div className={styles.shelfFoot}>
         <div className={styles.dots} role="radiogroup" aria-label={COPY.tree.colors}>
           {COLORS.map((item) => (
@@ -112,10 +205,10 @@ function Tray({
               className={styles.dot}
               type="button"
               role="radio"
-              aria-checked={selected.color === item.hex}
+              aria-checked={color === item.hex}
               aria-label={item.label}
               style={{ '--dot': item.hex }}
-              onClick={() => onSelect({ ...selected, color: item.hex })}
+              onClick={() => onColor(item.hex)}
             />
           ))}
         </div>
@@ -124,8 +217,9 @@ function Tray({
           type="button"
           disabled={!hasDecorations}
           onClick={onClear}
+          aria-label={COPY.tree.clear}
         >
-          {COPY.tree.clear}
+          <TrashIcon />
         </button>
       </div>
     </section>
@@ -136,18 +230,19 @@ export default function TreeControls({
   name,
   lit,
   muted,
-  selected,
+  color,
   hasDecorations,
   powerOpen,
   power,
-  skyHint,
-  onSelect,
+  onColor,
   onClear,
+  onDrop,
+  onQuickPlace,
+  onHint,
   onOpenPower,
   onClosePower,
   onLightsOff,
   onTap,
-  onLetter,
   onHelp,
   onToggleMute,
 }) {
@@ -158,7 +253,18 @@ export default function TreeControls({
           <h1 className={styles.treeTitle} data-lit={lit}>
             {lit ? COPY.tree.litTitle(name) : COPY.tree.title(name)}
           </h1>
-          {lit && skyHint ? <p className={styles.skyHint}>{COPY.tree.skyHint}</p> : null}
+          {/* The one place for the lights: it opens the hamster's power
+              station, or switches them off again. */}
+          {powerOpen ? null : (
+            <button
+              className={styles.lights}
+              type="button"
+              data-lit={lit}
+              onClick={lit ? onLightsOff : onOpenPower}
+            >
+              {lit ? COPY.tree.lightsOff : COPY.tree.lightsOn}
+            </button>
+          )}
         </div>
         <div className={styles.tools}>
           <button
@@ -172,14 +278,6 @@ export default function TreeControls({
           <button
             className={styles.iconButton}
             type="button"
-            onClick={onLetter}
-            aria-label={COPY.tree.letter}
-          >
-            <LetterIcon />
-          </button>
-          <button
-            className={styles.iconButton}
-            type="button"
             onClick={onToggleMute}
             aria-label={muted ? COPY.tree.soundOff : COPY.tree.soundOn}
           >
@@ -189,24 +287,17 @@ export default function TreeControls({
       </header>
 
       <div className={styles.bottom}>
-        {!lit && !powerOpen ? (
-          <button className={styles.invite} type="button" onClick={onOpenPower}>
-            {COPY.tree.invite}
-          </button>
-        ) : null}
-        {lit && !powerOpen ? (
-          <button className={styles.invite} type="button" onClick={onLightsOff}>
-            {COPY.tree.lightsOff}
-          </button>
-        ) : null}
         {powerOpen ? (
           <PowerPanel power={power} lit={lit} onTap={onTap} onClose={onClosePower} />
         ) : (
           <Tray
-            selected={selected}
+            color={color}
             hasDecorations={hasDecorations}
-            onSelect={onSelect}
+            onColor={onColor}
             onClear={onClear}
+            onDrop={onDrop}
+            onQuickPlace={onQuickPlace}
+            onHint={onHint}
           />
         )}
       </div>
