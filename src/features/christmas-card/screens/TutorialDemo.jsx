@@ -46,7 +46,6 @@ export default function TutorialDemo({ step }) {
       <rect x="41" y="70" width="30" height="24" rx="7" fill="#263749" stroke="#8d8a79" />
       <g className={styles.drag}><Bauble x={56} y={82} /></g>
     </>}
-    {step === 1 && <g className={styles.remove}><Bauble x={96} y={64} /></g>}
     {step === 2 && <>
       <circle cx="186" cy="56" r="21" fill="none" stroke="#c49775" strokeWidth="3" />
       <g className={styles.wheel} stroke="#9c7c66"><path d="M166 56h40m-20-20v40m-14-34 28 28m0-28-28 28" /></g>

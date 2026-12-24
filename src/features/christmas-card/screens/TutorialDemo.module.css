@@ -9,7 +9,6 @@
 .scene g { animation-duration: 3.6s; animation-iteration-count: infinite; }
 .drag, .dragHand { animation-name: drag; }
 .swipe { animation-name: swipe; }
-.remove { animation-name: remove; }
 .turn { transform-origin: 107px 60px; animation-name: turn; }
 .pump { animation-name: pump; }
 .lights { animation-name: lights; }
@@ -27,7 +26,6 @@
   38% { transform: translate(8px, 5px); }
   75%, 100% { transform: translate(45px, 5px); }
 }
-@keyframes remove { 0%, 18% { opacity: 1; } 25%, 100% { opacity: 0; } }
 @keyframes turn {
   0%, 38% { transform: perspective(220px) rotateY(-38deg); }
   75%, 100% { transform: perspective(220px) rotateY(48deg); }

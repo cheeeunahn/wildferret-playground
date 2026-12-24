@@ -234,6 +234,7 @@ export default function TreeControls({
   hasDecorations,
   powerOpen,
   power,
+  nudge,
   onColor,
   onClear,
   onDrop,
@@ -256,14 +257,21 @@ export default function TreeControls({
           {/* The one place for the lights: it opens the hamster's power
               station, or switches them off again. */}
           {powerOpen ? null : (
-            <button
-              className={styles.lights}
-              type="button"
-              data-lit={lit}
-              onClick={lit ? onLightsOff : onOpenPower}
-            >
-              {lit ? COPY.tree.lightsOff : COPY.tree.lightsOn}
-            </button>
+            <div className={styles.lightsRow}>
+              <button
+                className={styles.lights}
+                type="button"
+                data-lit={lit}
+                data-nudge={nudge && !lit}
+                onClick={lit ? onLightsOff : onOpenPower}
+              >
+                {lit ? COPY.tree.lightsOff : COPY.tree.lightsOn}
+              </button>
+              {/* A first-time visitor has not found the button yet. */}
+              {nudge && !lit ? (
+                <span className={styles.lightsNudge}>{COPY.tree.lightsNudge}</span>
+              ) : null}
+            </div>
           )}
         </div>
         <div className={styles.tools}>
